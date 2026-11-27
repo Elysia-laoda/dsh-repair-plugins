@@ -8,6 +8,14 @@
 - 卸载插件即恢复；运行时可在控制台执行 `__dshHideContextRows.off()` / `.on()`。
 - 判据：行内承载 producer 的 `span[data-context-source]`，与界面语言无关。
 
+## 诊断日志
+
+宿主半每次激活写一行面包屑，位置是 **`~/.dsh/logs/hide-context-rows.log`**
+（遵循 `DSH_HOME`，若设置则写 `$DSH_HOME/logs/`）。它只用来区分「插件没加载」和
+「加载了但客户端半没生效」，不记录任何会话内容。
+
+**这个文件不再写进插件目录**，包目录保持干净检出。
+
 ## 安装
 
 放在 profile 的 node_modules 下并在 profile 的 `cordis.patch.yml` 加一项：

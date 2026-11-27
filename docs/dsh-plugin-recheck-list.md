@@ -54,7 +54,7 @@
 | `@sunjuntao/dsh-prompt-library` | peer 门禁拒装；或装上但「contributed no loader row」被静默过滤 | 靠钉版本（0.15.0 → 0.17.2 → 1.0.0） |
 | `@nanmicoder/dsh-agent-teams` | 日志逐条 `skipping profile bundle ... incompatible` | 等上游发版，现 0.1.31 正常 |
 | `@tt-a1i/archify-dsh` | pnpm 撞文件锁 `EPERM: rename ..._tmp_ -> archify-dsh`，留下**空壳目录**（有目录、无 `package.json`） | 现 1.1.0 正常；靠「空壳判定」发现 |
-| **`dsh-hide-context-rows`** | 依赖 3 个内部细节：`__ModuleLoader__.load`、`[data-disclosure-header]`、`[data-context-source]`；任一改名即**静默失效**（行重新出现，`apply.log` 照旧写 `applied`） | 已进仓库 [dsh-repair-plugins](https://github.com/Elysia-laoda/dsh-repair-plugins)（`packages/dsh-hide-context-rows`）；2026-11-27 核对 0.2.2-rc.5 的 ui-chat bundle，5 个判据全在 |
+| **`dsh-hide-context-rows`** | 依赖 3 个内部细节：`__ModuleLoader__.load`、`[data-disclosure-header]`、`[data-context-source]`；任一改名即**静默失效**（行重新出现，而宿主面包屑 `~/.dsh/logs/hide-context-rows.log` 照旧写 `applied`，从日志看不出坏） | 已进仓库 [dsh-repair-plugins](https://github.com/Elysia-laoda/dsh-repair-plugins)（`packages/dsh-hide-context-rows`）；2026-11-27 核对 0.2.2-rc.5 的 ui-chat bundle，5 个判据全在 |
 
 ---
 

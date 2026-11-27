@@ -1,4 +1,4 @@
-# 运行时产物
+# 运行时产物（旧版本曾写在这里，现日志在 ~/.dsh/logs/）
 apply.log
 node_modules/
 *.log
