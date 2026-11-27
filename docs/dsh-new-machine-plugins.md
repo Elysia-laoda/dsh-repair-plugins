@@ -99,6 +99,27 @@
 | `dsh-ask-guard` | 0.1.0 | <https://github.com/Elysia-laoda/dsh-repair-plugins>（`packages/dsh-ask-guard`） | `D:\dshproject\dsh-repair-plugins\packages\dsh-ask-guard` |
 | `dsh-hide-context-rows` | 0.1.0 | 同上（`packages/dsh-hide-context-rows`） | `D:\dshproject\dsh-repair-plugins\packages\dsh-hide-context-rows` |
 
+### 4.1 内置实验特性：思考过程翻译（与 hide-context-rows 同属对话渲染层）
+
+不是插件，是 DSH 自带的实验特性：把**展开后的思考正文**翻译成目标语言（折叠摘要保持原文）。
+
+- **形态**：官方 bundle `@deepseek-ai/dsh-experimental-cot-translation-bundle`（v0.2.1-alpha.2 引入，默认关闭）+ profile patch 里的 `cot-translation` 条目。
+- **本机配置**（`cordis.patch.yml`）：
+
+  ```yaml
+  # 思考过程翻译：付费 DeepSeek Flash（账号）+ 简体中文
+  - id: cot-translation
+    name: "@deepseek-ai/dsh-experimental-client-ui-cot-translation"
+    config:
+      provider: deepseek-account
+      targetLanguage: zh-CN
+  ```
+
+- **开法（GUI）**：插件页 → 官方分组 → 实验性插件旁的「更多」→ 思考过程翻译 → 详情里选翻译服务与目标语言。
+- **服务**：Bing（默认）/ Google / 付费 DeepSeek Flash（本机选 `deepseek-account`）；目标语言 `auto` 跟界面语言，也可 `zh` / `en` / `ja`。
+- **行为**：只翻展开的思考正文；折叠摘要保留原文；展开区有「查看原文 / 查看译文」切换；原文始终留在 Session 与模型上下文里；译文按 Session 缓存，重开可复用。
+- **代价与风险**：展开的思考内容会发给所选服务（匿名 Bing/Google 端点可能限流，大陆可达性看网络）；付费 Flash 是**每个未缓存片段一次独立查询**（关闭思考）；单次请求有 4000 UTF-16 字符上限。
+
 三件套缺一不可（否则 DSH 更新按 lockfile 回收目录，插件静默消失）：
 
 1. `node_modules` 里建目录联接；
@@ -164,6 +185,7 @@ Remove-Item -LiteralPath 'D:\dshproject\_probe.mjs' -ErrorAction Stop   # 一次
 | 插件 `dsh-command-guard` | 技能 `command-guard` + 白名单 JSON | 插件负责拦；技能写"被拦后怎么改"；白名单在 `~/.dsh/command-guard/delete-allowlist.json` | 插件换路径 → 技能里的命令路径过期（拒绝提示已改为自动取自身路径） |
 | 插件 `dsh-ask-guard` | 全局提问规则 + `ptc-runtime.maxTimeoutMs` | 插件拦"预算不足的提问"；`maxTimeoutMs: 780000` 保证 720000 不被 clamp 回 10 分钟 | 补丁丢失 → 12 分钟预算永远给不出来 |
 | 插件 `dsh-hide-context-rows` | 机制文档 + `check-client-selectors.mjs` | 文档解释「上下文注入行」来源；检查器验证 DOM 判据 | 判据改名 → 行重新出现，日志无异常 |
+| 特性 `cot-translation`（内置） | `deepseek-account` 凭证 + 客户端 ui-chat | 官方实验包；patch 条目指定 provider 与目标语言；译文只加在渲染层 | 凭证失效或 patch 条目丢失 → 译文消失、退回原文，不报错 |
 | 插件 `dsh-session-explorer` | 工具 `dsh-session-archaeology` | 前者做界面检索，后者直接解 zstd 读同一批会话 | 会话格式升级 → 两边同时失效；先修工具再修插件 |
 | 技能 `visual-verification-discipline` | 被 `video-craft`、`univer-*`、`archify` 引用 | 视觉产物验收纪律 | 软引用 |
 

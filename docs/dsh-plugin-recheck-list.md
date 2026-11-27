@@ -55,6 +55,7 @@
 | `@nanmicoder/dsh-agent-teams` | 日志逐条 `skipping profile bundle ... incompatible` | 等上游发版，现 0.1.31 正常 |
 | `@tt-a1i/archify-dsh` | pnpm 撞文件锁 `EPERM: rename ..._tmp_ -> archify-dsh`，留下**空壳目录**（有目录、无 `package.json`） | 现 1.1.0 正常；靠「空壳判定」发现 |
 | **`dsh-hide-context-rows`** | 依赖 3 个内部细节：`__ModuleLoader__.load`、`[data-disclosure-header]`、`[data-context-source]`；任一改名即**静默失效**（行重新出现，而宿主面包屑 `~/.dsh/logs/hide-context-rows.log` 照旧写 `applied`，从日志看不出坏） | 已进仓库 [dsh-repair-plugins](https://github.com/Elysia-laoda/dsh-repair-plugins)（`packages/dsh-hide-context-rows`）；2026-11-27 核对 0.2.2-rc.5 的 ui-chat bundle，5 个判据全在 |
+| **思考过程翻译（内置特性）** | 官方实验包 `@deepseek-ai/dsh-experimental-cot-translation-bundle`，靠 profile patch 的 `cot-translation` 条目启用（本机 `provider: deepseek-account`、`targetLanguage: zh-CN`）。与 hide-context-rows 同属**对话渲染层**：条目被重写/变体改名/provider 凭证失效时，译文消失或退回原文，**不报错** | 升级后按第 6 节第 8 步验：patch 条目在不在 + 思考块展开是否仍有中文译文 |
 
 ---
 
@@ -134,6 +135,9 @@ Get-Content "$env:USERPROFILE\.dsh\logs\hide-context-rows.log" -Tail 1
 'C:\Users\27096\.dsh\skills\video-craft','C:\Users\27096\.dsh\skills\video-shotcraft',
 'C:\Users\27096\.dsh\tools\vlkit\cli.py','C:\Users\27096\.dsh\skills\aliyun-vl\SKILL.md' |
   ForEach-Object { "{0,-52} {1}" -f $_, (Test-Path $_) }
+
+# 8) 思考过程翻译的启用条目是否还在（译文消失通常就是它被丢了）
+Select-String -Path "$d\cordis.patch.yml" -Pattern 'cot-translation' -Context 0,4
 ```
 
 第 6 步在 GUI 里做：`plugin_manager list_plugins` 扫 `fiberPhase: failed` / `null`，并看客户端 console 有无 `Failed to load plugins`。
