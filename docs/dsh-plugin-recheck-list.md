@@ -129,6 +129,11 @@ node C:\Users\27096\.dsh\tools\dsh-session-archaeology\check-client-selectors.mj
 
 # 6) 客户端插件的宿主半是否激活（没有新行 = 插件根本没加载）
 Get-Content "$env:USERPROFILE\.dsh\logs\hide-context-rows.log" -Tail 1
+
+# 7) junction 型技能与视觉工具是否还在
+'C:\Users\27096\.dsh\skills\video-craft','C:\Users\27096\.dsh\skills\video-shotcraft',
+'C:\Users\27096\.dsh\tools\vlkit\cli.py','C:\Users\27096\.dsh\skills\aliyun-vl\SKILL.md' |
+  ForEach-Object { "{0,-52} {1}" -f $_, (Test-Path $_) }
 ```
 
 第 6 步在 GUI 里做：`plugin_manager list_plugins` 扫 `fiberPhase: failed` / `null`，并看客户端 console 有无 `Failed to load plugins`。
@@ -147,7 +152,7 @@ Get-Content "$env:USERPROFILE\.dsh\logs\hide-context-rows.log" -Tail 1
 
 ---
 
-## 8. 工具与取证位置
+## 8. 工具、技能与取证位置
 
 | 位置 | 内容 |
 |---|---|
@@ -155,8 +160,18 @@ Get-Content "$env:USERPROFILE\.dsh\logs\hide-context-rows.log" -Tail 1
 | `C:\Users\27096\.dsh\tools\dsh-session-archaeology\read-session.mjs` | 单会话读取器：`node read-session.mjs <sid> [--grep re] [--max N]` |
 | `C:\Users\27096\.dsh\tools\dsh-session-archaeology\make-worklists.mjs` | 按插件切子代理工单 |
 | `C:\Users\27096\.dsh\tools\dsh-session-archaeology\check-client-selectors.mjs` | 查 asar 里客户端插件的 DOM/模块判据是否还在 |
+| `~/.dsh/skills/aliyun-vl/` + `~/.dsh/tools/vlkit/` | **视觉默认路径**：百炼 `qwen3-vl`（看图/OCR/批量）与 ASR；Vision Router 只兜底 |
+| `~/.dsh/skills/video-craft` → `D:\dshproject\video-craft-kit` | 视频制作/拆解统一入口（**junction 技能**） |
+| `~/.dsh/skills/video-shotcraft` → `D:\dshproject\video-shotcraft` | 产品片、镜头卡、Ink Press 模板（**junction 技能**） |
+| `~/.dsh/skills/find-video-bgm/` + `~/.dsh/tools/find-bgm/` | BGM 识别与音频比对 |
+| `~/.dsh/skills/logisim/`、`logisim-classic-lab-workflow/` + `~/.dsh/tools/logisim-classic-lab-tools/` | 无 GUI 读写/渲染/仿真 `.circ` |
 | `C:\Users\27096\.dsh\command-guard\delete-allowlist.json` | 删除白名单（用完即空，挂起时在此看原因） |
 | `D:\ZCodeprojecttt\command-guard\logs\audit.jsonl` | 闸门审计流水（`rule: allowlist` / `integrity` 都在这里） |
+
+> **技能类不随 DSH 升级坏**（纯 Markdown，没有加载器契约）。真正会坏的是两类：
+> ① **junction 型技能**（`video-craft`、`video-shotcraft`）—— 目标目录被移走/改名后，技能静默消失；
+> ② 技能依赖的本地工具（`vlkit`、`find-bgm`、`logisim-classic-lab-tools`）—— 迁移机器时最容易漏。
+> 升级/换机后各跑一次 `Test-Path` 即可，见新机清单第 2.5 节。
 
 > 本清单的原始中间件（会话索引 JSON、工单、探针脚本）已在 2026-11-24 第二轮清扫中删除，需要时用上面的索引器重跑。
 

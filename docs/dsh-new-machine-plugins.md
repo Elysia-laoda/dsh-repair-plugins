@@ -53,6 +53,23 @@
 
 ---
 
+## 2.5 技能与本地工具（不装插件，但新机要一起带走）
+
+技能是纯 Markdown（`~/.dsh/skills/<name>/SKILL.md`），不经过插件系统；下面这些是本机日常真正在用的，缺了能力会明显缩水。
+
+| 能力 | 本机位置 | 说明 | 新机怎么拿 |
+|---|---|---|---|
+| **视觉（默认路径）** | `~/.dsh/skills/aliyun-vl/` + `~/.dsh/tools/vlkit/` | 阿里云百炼 `qwen3-vl`（看图/OCR/批量结构化）+ ASR。**默认走这条**，Vision Router 只兜底和做纯本地像素工具（2026-10-30 决定，OVH 匿名链 2 次/分钟限流） | 两个目录直接拷；密钥从 CSV 自动读（见 vlkit/README） |
+| **视频制作 / 拆解** | `~/.dsh/skills/video-craft`（**junction** → `D:\dshproject\video-craft-kit`） | 统一入口：Remotion 代码成片（踩点、字幕轴、音效对齐）与拆片（抽帧、OCR 时间轴、BPM、评论） | 先拷/clone `video-craft-kit` 到同一路径，再建 junction 覆盖 `skills/video-craft` |
+| **产品片 / 镜头卡** | `~/.dsh/skills/video-shotcraft`（**junction** → `D:\dshproject\video-shotcraft`） | 真实页面录制、镜头卡、Ink Press 模板、音效候选与对齐 | 上游仓库 clone 到同一路径后建 junction |
+| **音乐识别** | `~/.dsh/skills/find-video-bgm/` + `~/.dsh/tools/find-bgm/` | 认 BGM、扒音频、判断两段是否同源、按实测参数复刻 | 目录直接拷 |
+| **数字电路** | `~/.dsh/skills/logisim/`、`logisim-classic-lab-workflow/` + `~/.dsh/tools/logisim-classic-lab-tools/` | 无 GUI 读写/渲染/仿真 `.circ`（含 Logisim-HUST 2.15） | 目录直接拷 |
+| 其余技能 | `~/.dsh/skills/` 下各目录 | `agent-prompt-patterns`、`assertion-selfcheck`、`creative-divergence`、`visual-verification-discipline`、`third-party-skill-audit`、`command-guard`、`zcode-host-handover`、`bilibili-comments`、`borrow-library-navigation`、`ai-image-generation`、`illustration-to-live2d`、`code-rendered-video`（已被 video-craft 取代，保留兼容） | 整目录拷 |
+
+> 用 **junction 的技能**（`video-craft`、`video-shotcraft`）要注意：目标目录被移走或改名后，技能不会报错，只是在会话里**静默消失**。新机建链接时用绝对路径。
+
+---
+
 ## 3. 装完必须立刻禁用（否则整页起不来）
 
 | 包名 | 版本 | 为什么 |
@@ -121,12 +138,13 @@ Remove-Item -LiteralPath 'D:\dshproject\_probe.mjs' -ErrorAction Stop   # 一次
 ## 7. 新机执行顺序
 
 1. clone 第 4 节四个公开仓库到 `D:\dshproject\`（或改 `link:` 路径）。
-2. 装第 1 节 9 个 → 逐个确认 `active`。
-3. 装第 2 节（按需）→ 同样逐个确认。
-4. 装 `@linxin666/dsh-doctor`，**立刻**写 `disabled: true`。
-5. 连第 4 节私有插件（`install.mjs` 或三件套）。
-6. 跑第 5 节四步验证。
-7. 收尾全局 `pnpm install`，确保 lockfile 与 `node_modules` 一致。
+2. 拷第 2.5 节的技能与本地工具（`aliyun-vl`、`vlkit`、`video-craft-kit`、`video-shotcraft`、`find-bgm`、`logisim*`），junction 型技能按绝对路径建链接。
+3. 装第 1 节 9 个 → 逐个确认 `active`。
+4. 装第 2 节（按需）→ 同样逐个确认。
+5. 装 `@linxin666/dsh-doctor`，**立刻**写 `disabled: true`。
+6. 连第 4 节私有插件（`install.mjs` 或三件套）。
+7. 跑第 5 节四步验证。
+8. 收尾全局 `pnpm install`，确保 lockfile 与 `node_modules` 一致。
 
 ---
 
