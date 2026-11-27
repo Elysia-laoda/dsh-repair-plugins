@@ -160,11 +160,11 @@ Get-Content "$env:USERPROFILE\.dsh\logs\hide-context-rows.log" -Tail 1
 | `C:\Users\27096\.dsh\tools\dsh-session-archaeology\read-session.mjs` | 单会话读取器：`node read-session.mjs <sid> [--grep re] [--max N]` |
 | `C:\Users\27096\.dsh\tools\dsh-session-archaeology\make-worklists.mjs` | 按插件切子代理工单 |
 | `C:\Users\27096\.dsh\tools\dsh-session-archaeology\check-client-selectors.mjs` | 查 asar 里客户端插件的 DOM/模块判据是否还在 |
-| `~/.dsh/skills/aliyun-vl/` + `~/.dsh/tools/vlkit/` | **视觉默认路径**：百炼 `qwen3-vl`（看图/OCR/批量）与 ASR；Vision Router 只兜底 |
+| `~/.dsh/skills/aliyun-vl/` + `~/.dsh/tools/vlkit/` | **视觉默认路径**：百炼 `qwen3-vl`（看图/OCR/批量）与 ASR；Vision Router 只兜底。源仓库 [vlkit](https://github.com/Elysia-laoda/vlkit) |
 | `~/.dsh/skills/video-craft` → `D:\dshproject\video-craft-kit` | 视频制作/拆解统一入口（**junction 技能**；源仓库 [Elysia-laoda/video-craft](https://github.com/Elysia-laoda/video-craft)，本地是真克隆） |
 | `~/.dsh/skills/video-shotcraft` → `D:\dshproject\video-shotcraft` | 产品片、镜头卡、Ink Press 模板（**junction 技能**） |
-| `~/.dsh/skills/find-video-bgm/` + `~/.dsh/tools/find-bgm/` | BGM 识别与音频比对 |
-| `~/.dsh/skills/logisim/`、`logisim-classic-lab-workflow/` + `~/.dsh/tools/logisim-classic-lab-tools/` | 无 GUI 读写/渲染/仿真 `.circ` |
+| `~/.dsh/skills/find-video-bgm/` + `~/.dsh/tools/find-bgm/` | BGM 识别与音频比对。源仓库 [find-bgm](https://github.com/Elysia-laoda/find-bgm) |
+| `~/.dsh/skills/logisim/`、`logisim-classic-lab-workflow/` + `~/.dsh/tools/logisim-classic-lab-tools/` | 无 GUI 读写/渲染/仿真 `.circ`。源仓库 [logisim-classic-lab-tools](https://github.com/Elysia-laoda/logisim-classic-lab-tools)，配套 MCP 连接 |
 | `C:\Users\27096\.dsh\command-guard\delete-allowlist.json` | 删除白名单（用完即空，挂起时在此看原因） |
 | `D:\ZCodeprojecttt\command-guard\logs\audit.jsonl` | 闸门审计流水（`rule: allowlist` / `integrity` 都在这里） |
 
