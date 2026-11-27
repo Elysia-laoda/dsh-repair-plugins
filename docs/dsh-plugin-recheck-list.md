@@ -126,6 +126,9 @@ Select-String -Path "$d\node_modules\dsh-session-explorer\lib\client.js" -Patter
 # 5) 客户端型插件判据
 node C:\Users\27096\.dsh\tools\dsh-session-archaeology\check-client-selectors.mjs `
   dsh-client-ui-chat data-context-source data-disclosure-header ContextInjectionRow
+
+# 6) 客户端插件的宿主半是否激活（没有新行 = 插件根本没加载）
+Get-Content "$env:USERPROFILE\.dsh\logs\hide-context-rows.log" -Tail 1
 ```
 
 第 6 步在 GUI 里做：`plugin_manager list_plugins` 扫 `fiberPhase: failed` / `null`，并看客户端 console 有无 `Failed to load plugins`。
