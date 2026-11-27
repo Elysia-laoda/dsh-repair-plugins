@@ -60,7 +60,7 @@
 | 能力 | 本机位置 | 说明 | 新机怎么拿 |
 |---|---|---|---|
 | **视觉（默认路径）** | `~/.dsh/skills/aliyun-vl/` + `~/.dsh/tools/vlkit/` | 阿里云百炼 `qwen3-vl`（看图/OCR/批量结构化）+ ASR。**默认走这条**，Vision Router 只兜底和做纯本地像素工具（2026-10-30 决定，OVH 匿名链 2 次/分钟限流） | 两个目录直接拷；密钥从 CSV 自动读（见 vlkit/README） |
-| **视频制作 / 拆解** | `~/.dsh/skills/video-craft`（**junction** → `D:\dshproject\video-craft-kit`） | 统一入口：Remotion 代码成片（踩点、字幕轴、音效对齐）与拆片（抽帧、OCR 时间轴、BPM、评论） | 先拷/clone `video-craft-kit` 到同一路径，再建 junction 覆盖 `skills/video-craft` |
+| **视频制作 / 拆解** | `~/.dsh/skills/video-craft`（**junction** → `D:\dshproject\video-craft-kit`，后者是 [Elysia-laoda/video-craft](https://github.com/Elysia-laoda/video-craft) 的 git 克隆） | 统一入口：Remotion 代码成片（踩点、字幕轴、音效对齐）与拆片（抽帧、OCR 时间轴、BPM、评论） | `git clone https://github.com/Elysia-laoda/video-craft.git D:\dshproject\video-craft-kit`，再建 junction 覆盖 `skills/video-craft` |
 | **产品片 / 镜头卡** | `~/.dsh/skills/video-shotcraft`（**junction** → `D:\dshproject\video-shotcraft`） | 真实页面录制、镜头卡、Ink Press 模板、音效候选与对齐 | 上游仓库 clone 到同一路径后建 junction |
 | **音乐识别** | `~/.dsh/skills/find-video-bgm/` + `~/.dsh/tools/find-bgm/` | 认 BGM、扒音频、判断两段是否同源、按实测参数复刻 | 目录直接拷 |
 | **数字电路** | `~/.dsh/skills/logisim/`、`logisim-classic-lab-workflow/` + `~/.dsh/tools/logisim-classic-lab-tools/` | 无 GUI 读写/渲染/仿真 `.circ`（含 Logisim-HUST 2.15） | 目录直接拷 |
