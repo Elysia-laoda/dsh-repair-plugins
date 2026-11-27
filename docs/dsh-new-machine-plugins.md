@@ -76,7 +76,7 @@
 
 | 包名 | 版本 | 来源 | 本机源目录 |
 |------|------|------|-----------|
-| `dsh-command-guard` | 0.2.0 | <https://github.com/Elysia-laoda/command-guard>（`adapters/dsh/`） | `D:\dshproject\dsh-command-guard` |
+| `dsh-command-guard` | 0.2.0 | <https://github.com/Elysia-laoda/command-guard>（`adapters/dsh/`） | `D:\ZCodeprojecttt\command-guard\adapters\dsh` |
 | `dsh-whisper-whale` | 0.1.0 | <https://github.com/Elysia-laoda/whale-whisper> | `D:\dshproject\whale-whisper\dsh` |
 | `dsh-creativity-nudge` | 0.1.0 | <https://github.com/Elysia-laoda/dsh-creativity-nudge> | `D:\dshproject\dsh-creativity-nudge` |
 | `dsh-ask-guard` | 0.1.0 | <https://github.com/Elysia-laoda/dsh-repair-plugins>（`packages/dsh-ask-guard`） | `D:\dshproject\dsh-repair-plugins\packages\dsh-ask-guard` |
@@ -93,7 +93,7 @@
 `dsh-command-guard` 0.2.0 起自带**删除白名单**：根目录临时产物被 `protected-depth` 拦住时，登记后逐条删除：
 
 ```powershell
-node D:\dshproject\dsh-command-guard\scripts\allow.mjs add "D:\dshproject\_probe.mjs" --note "临时探查脚本"
+node D:\ZCodeprojecttt\command-guard\adapters\dsh\scripts\allow.mjs add "D:\dshproject\_probe.mjs" --note "临时探查脚本"
 Remove-Item -LiteralPath 'D:\dshproject\_probe.mjs' -ErrorAction Stop   # 一次一个目标
 ```
 

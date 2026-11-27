@@ -23,7 +23,7 @@
 | 插件 | 坏过 | 最近 | 失效表现 | 修复位置 | 持久化 |
 |---|---|---|---|---|---|
 | **`dsh-session-explorer`** | 2 次 | 2026-11-19 | 静默失效：`sessionPersistence.inspect` 改成句柄式；客户端 `sessions.open` 改成 `uiWorkspace.openSession`。界面只表现为「搜不到 / 点了没反应」 | `D:\dshproject\.tmp\patch-explorer.mjs`、`patch-explorer2.mjs`、`patch-explorer3.mjs`；回填 `explorer-backfill.mjs`；核验 `explorer-verify.mjs` | ⚠️ 补丁打在 `node_modules` 内，**任何 plugin add/update 都被覆盖**（它坏第二次就是这个原因） |
-| **`dsh-command-guard`** | 1 次 | 2026-10-23 | pnpm 按 lockfile 回收 `node_modules`，包被删而 `bundles` 注册还在 → 加载器静默跳过 | `D:\dshproject\dsh-command-guard\scripts\install.mjs`（Junction + bundles + `link:` + 落 lockfile） | ✅ 已固化 |
+| **`dsh-command-guard`** | 1 次 | 2026-10-23 | pnpm 按 lockfile 回收 `node_modules`，包被删而 `bundles` 注册还在 → 加载器静默跳过 | `D:\ZCodeprojecttt\command-guard\adapters\dsh\scripts\install.mjs`（Junction + bundles + `link:` + 落 lockfile） | ✅ 已固化 |
 | **`dsh-whisper-whale`** | 1 次 | 2026-10-23 | 同一刀：右下角小鲸鱼消失 | `D:\dshproject\whale-whisper\dsh\scripts\install.mjs` | ✅ 已固化 |
 | **`@linxin666/dsh-doctor`** | 反复 | 2026-10-19 | 注入 pre-0.1.7 的客户端服务 `settingsScope` → 永久 pending → 客户端**整页起不来** | 只能靠 `cordis.patch.yml` 的 `- id: doctor` + `disabled: true` | ❌ 靠 patch 行，会被重写丢掉，装/卸后必须回查 |
 
@@ -73,7 +73,7 @@
 
 | 脚本 / 位置 | 用途 | 何时跑 |
 |---|---|---|
-| `D:\dshproject\dsh-command-guard\scripts\install.mjs` | 三件套装回 command-guard | 升级后 `node_modules\dsh-command-guard` 不存在 |
+| `D:\ZCodeprojecttt\command-guard\adapters\dsh\scripts\install.mjs` | 三件套装回 command-guard | 升级后 `node_modules\dsh-command-guard` 不存在 |
 | `D:\dshproject\whale-whisper\dsh\scripts\install.mjs` | 三件套装回挂件 | 小鲸鱼消失 |
 | `D:\dshproject\dsh-creativity-nudge\scripts\install.mjs` | 创意提醒插件装卸 | 需要时 |
 | `D:\dshproject\dsh-repair-plugins\packages\dsh-ask-guard\scripts\install.mjs` | 提问闸门 + `maxTimeoutMs` 补丁 | 升级后 patch 里 780000 那段丢了 |
@@ -81,7 +81,7 @@
 | `D:\dshproject\dsh-borrow-library\scripts\install.mjs` | 借鉴库面板（当前未装） | 重装宿主后 preset 清单会腐坏 |
 | `D:\dshproject\.tmp\patch-explorer*.mjs` + `explorer-backfill.mjs` + `explorer-verify.mjs` | session-explorer 的 node_modules 补丁 | **每次 plugin add/update 后** |
 | `C:\Users\27096\.dsh\profiles\desktop\cordis.patch.yml` 的 `- id: doctor / disabled: true` | 压制 doctor | **每次 plugin add/update 后**回查 |
-| `D:\dshproject\dsh-command-guard\scripts\allow.mjs`（仓库版 `adapters/dsh/scripts/allow.mjs`） | 删除白名单：登记临时产物后逐条删 | 被 `protected-depth` 拦住时（一次一个目标） |
+| `D:\ZCodeprojecttt\command-guard\adapters\dsh\scripts\allow.mjs` | 删除白名单：登记临时产物后逐条删 | 被 `protected-depth` 拦住时（一次一个目标） |
 
 > 本地私有插件唯一安全装法是三件套：目录联接 + `dependencies` 写 `link:<绝对路径>` + 跑 `pnpm install` 落 lockfile。只做前两步，升级时会被回收。
 
