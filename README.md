@@ -72,6 +72,19 @@ node C:\Users\27096\.dsh\tools\dsh-session-archaeology\check-client-selectors.mj
 
 ---
 
+## 文档
+
+这两份清单是从本机实机验证里长出来的，跟插件一起维护：
+
+| 文档 | 内容 |
+|---|---|
+| [新机插件安装清单](docs/dsh-new-machine-plugins.md) | 在一台新机器上装 DSH 插件：必装 9 个、推荐扩展、必须禁用的、私有 link 插件、验证四步、已知坑 |
+| [插件故障与复检清单](docs/dsh-plugin-recheck-list.md) | 哪些插件会被 DSH 升级搞坏、怎么修、修复脚本在哪、升级后 5 分钟自检 |
+
+两份都以 `DSH 0.2.2-rc.5` 为基线，版本号是 as-built 值。
+
+---
+
 ## 目录
 
 ```

@@ -1,0 +1,137 @@
+# DSH 新机插件安装清单
+
+基线：**DSH desktop `0.2.2-rc.5`**（`dsh-tools` / `dsh-settings` / `dsh-llm` / `dsh-subprocess-local` 同版本）。
+档案：`%USERPROFILE%\.dsh\profiles\desktop`。
+版本列是本机 as-built 实测值，可直接当新机锚点。安装完成后请按 [维修清单](./dsh-plugin-recheck-list.md) 做一次升级复检。
+
+---
+
+## 0. 前置与纪律
+
+- 一律走 `plugin_manager` 的 `install_bundle`，**不要手改 `node_modules`**：它会写 `dependencies` 与 `dsh.profile.bundles` 并跑 pnpm。
+- 装前先查 peer（`npm view <pkg> peerDependencies`），别等门禁拒绝再回头找版本。
+- 私有插件走 `link:` 三件套（见第 4 节），缺一件升级时就被回收。
+- 装/卸之后**回查 `cordis.patch.yml` 的 doctor 行**（见第 3 节）。
+
+---
+
+## 1. 必装 9（装完直接启用）
+
+| # | 包名 | 版本 | 作用 | 备注 |
+|---|------|------|------|------|
+| 1 | `dshmarket` | 1.73.21 | 插件市场 | 与 `dsh-web-plugin-manager` 同功能，二选一 |
+| 2 | `dsh-better-sidebar` | 0.32.1 | 侧边栏增强 | 建议关 `tabsEnabled.subagent` |
+| 3 | `dsh-context` | 0.86.0 | 上下文管理 | |
+| 4 | `dsh-cost-meter` | 1.9.75 | 费用计量 | |
+| 5 | `dsh-vision-router` | 3.4.0 | 本地识图（免密钥） | **名字是 router**，不存在 `dsh-vision-route` |
+| 6 | `@liustack/modsearch` | 5.10.14 | 搜索/抓取后端 | 装后把 `web` 的 provider 指过来 |
+| 7 | `dsh-mnemon` | 0.5.48 | 记忆层 | 默认三档策略，另 4 个策略变体保持禁用 |
+| 8 | `dsh-config-manager` | 0.10.0 | 配置管理 | 依赖 `js-yaml ^5.x`（不是 4.x），装完确认它 active |
+| 9 | `dsh-notify-me` | 1.21.4 | 通知 | 纯宿主侧 |
+
+---
+
+## 2. 推荐扩展（按需启用）
+
+| 包名 | 版本 | 说明 |
+|------|------|------|
+| `dsh-update-checker` | 1.7.3 | 更新提示（会顺手批量升插件，升完记得复检） |
+| `dsh-strata` | 0.12.1 | 分段上下文 |
+| `dsh-free-search` | 0.9.70 | 免费搜索池 |
+| `@wxg-prc-cpg/browser-skill-dsh-plugin` | 0.5.0 | 浏览器自动化；**还需外部 `bsk` CLI 在 PATH**，否则 `bsk_*` 只给安装指引 |
+| `@goodandready/dsh-live-canvas` | 0.2.37 | 实时预览画布（⚠️ 在 0.2.2-rc.5 上 `fiberPhase: failed`，见维修清单） |
+| `dsh-univer-office` | 0.5.0 | Office / Univer 文档 |
+| `@tt-a1i/archify-dsh` | 1.1.0 | 架构图 |
+| `@nanmicoder/dsh-agent-teams` | 0.1.31 | 多智能体团队 |
+| `dsh-taskboard` | 0.10.0 | 任务看板 |
+| `dsh-easyrewrite` | 3.1.0 | 改写 |
+| `upstream-radar` | 0.45.0 | 上游动态 |
+| `@sunjuntao/dsh-prompt-library` | 1.0.0 | 提示词库（更旧的运行时需钉 0.15.0） |
+| `dsh-session-explorer` | 0.5.0 | 会话检索；**打过 node_modules 补丁**，见维修清单 |
+| `dsh-blender-plugin` | 3.0.6 | Blender 建模（bundled skill） |
+| `dsh-tray-launcher` | ~1.5.x | 可选，托盘启动（当前未装） |
+
+---
+
+## 3. 装完必须立刻禁用（否则整页起不来）
+
+| 包名 | 版本 | 为什么 |
+|------|------|--------|
+| `@linxin666/dsh-doctor` | 0.3.24 | 仍注入 0.2.x 已移除的客户端服务 `settingsScope`；客户端启动**全有或全无**，一条 pending 就整页失败。宿主侧 `fiberPhase` 会显示 `active`，别被误导 |
+
+在 `cordis.patch.yml` 追加（带注释，防止后人误删）：
+
+```yaml
+# doctor still injects the pre-0.1.7 client service settingsScope; while enabled
+# it stays pending forever and the client boot fails all-or-nothing.
+- id: doctor
+  disabled: true
+```
+
+> 这行是保命行。`plugin_manager` 每次重写 patch 都可能丢掉它，装/卸后必须回查。
+
+---
+
+## 4. 本机私有插件（`link:` 三件套）
+
+| 包名 | 版本 | 来源 | 本机源目录 |
+|------|------|------|-----------|
+| `dsh-command-guard` | 0.2.0 | <https://github.com/Elysia-laoda/command-guard>（`adapters/dsh/`） | `D:\dshproject\dsh-command-guard` |
+| `dsh-whisper-whale` | 0.1.0 | <https://github.com/Elysia-laoda/whale-whisper> | `D:\dshproject\whale-whisper\dsh` |
+| `dsh-creativity-nudge` | 0.1.0 | <https://github.com/Elysia-laoda/dsh-creativity-nudge> | `D:\dshproject\dsh-creativity-nudge` |
+| `dsh-ask-guard` | 0.1.0 | <https://github.com/Elysia-laoda/dsh-repair-plugins>（`packages/dsh-ask-guard`） | `D:\dshproject\dsh-repair-plugins\packages\dsh-ask-guard` |
+| `dsh-hide-context-rows` | 0.1.0 | 同上（`packages/dsh-hide-context-rows`） | `D:\dshproject\dsh-repair-plugins\packages\dsh-hide-context-rows` |
+
+三件套缺一不可（否则 DSH 更新按 lockfile 回收目录，插件静默消失）：
+
+1. `node_modules` 里建目录联接；
+2. `package.json` 的 `dependencies` 写 `"link:<绝对路径，正斜杠>"`；
+3. 在档案目录跑 `pnpm install` 落进 `pnpm-lock.yaml`。
+
+前四个带 `scripts/install.mjs`（`--dry-run` / `--uninstall`），直接跑即可。`dsh-hide-context-rows` 是纯客户端插件，按它 README 的三步手动装，装完**必须重启宿主**（F5 不带新客户端插件）。
+
+`dsh-command-guard` 0.2.0 起自带**删除白名单**：根目录临时产物被 `protected-depth` 拦住时，登记后逐条删除：
+
+```powershell
+node D:\dshproject\dsh-command-guard\scripts\allow.mjs add "D:\dshproject\_probe.mjs" --note "临时探查脚本"
+Remove-Item -LiteralPath 'D:\dshproject\_probe.mjs' -ErrorAction Stop   # 一次一个目标
+```
+
+---
+
+## 5. 装完的验证清单（缺一不算验过）
+
+1. **宿主**：`plugin_manager list_plugins` → 无 `fiberPhase: failed` / `null`。
+2. **补丁**：`Select-String -Path 'C:\Users\27096\.dsh\profiles\desktop\cordis.patch.yml' -Pattern 'id: doctor' -Context 0,1` → 禁用行还在。
+3. **客户端**：看客户端 console → 无 `Failed to load plugins`、无重复注册。宿主 `active` 不代表客户端健康。
+4. **整机**：正常重启 → 进程数正常、窗口标题正常、日志目录无新增崩溃记录。
+
+---
+
+## 6. 已知坑（操作纪律）
+
+1. **peer 门禁先查后装**：不匹配会被直接拒绝。给 exemption 等于书面接受崩溃风险，非必要不给，优先找兼容旧版。
+2. **pnpm 整树重链接会撞 Windows 文件锁**：`EPERM ... rename <pkg>_tmp_... -> <pkg>`，可能留下**空壳目录**；装/卸后确认包内有 `package.json` 与入口文件。
+3. **`plugin_manager` 重写 `cordis.patch.yml`**：doctor 行、`insert:` 条目都可能被丢，操作后回查。
+4. **`remove_bundle` 可能半完成**：bundle 已摘、依赖行仍在。手工收尾：改 `package.json` → 删目录 → 用 DSH 自带 pnpm 跑 `install --lockfile-only`。
+5. **不要只看 `fiberPhase`**：UI 类插件要过客户端那一关。
+
+---
+
+## 7. 新机执行顺序
+
+1. clone 第 4 节四个公开仓库到 `D:\dshproject\`（或改 `link:` 路径）。
+2. 装第 1 节 9 个 → 逐个确认 `active`。
+3. 装第 2 节（按需）→ 同样逐个确认。
+4. 装 `@linxin666/dsh-doctor`，**立刻**写 `disabled: true`。
+5. 连第 4 节私有插件（`install.mjs` 或三件套）。
+6. 跑第 5 节四步验证。
+7. 收尾全局 `pnpm install`，确保 lockfile 与 `node_modules` 一致。
+
+---
+
+## 8. 文件位置
+
+- 本文件：`docs/dsh-new-machine-plugins.md`（本机 `D:\dshproject\dsh-repair-plugins\docs\dsh-new-machine-plugins.md`）
+- 配套维修清单：`docs/dsh-plugin-recheck-list.md`（本机同目录）
+- 仓库：<https://github.com/Elysia-laoda/dsh-repair-plugins>
