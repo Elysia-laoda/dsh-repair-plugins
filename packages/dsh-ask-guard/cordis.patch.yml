@@ -1,0 +1,18 @@
+# dsh-ask-guard — profile patch layer.
+#
+# 一条 loader entry：在 tools/pre-execute 上检查「提问有没有带满 12 分钟预算」。
+# 判定对象是外层 run_code 的 timeoutMs（默认 120000 ms = 2 分钟）—— ask_user_question
+# 自己没有超时参数，它能等多久完全由 run_code 的死线决定。默认值生效时，用户还没
+# 看到问题，提问就已经被运行超时取消了。
+- insert:
+    - id: ask-guard
+      name: 'dsh-ask-guard'
+      config:
+        # 提问至少要能等到这么久：12 分钟
+        minTimeoutMs: 720000
+        # run_code 没写 timeoutMs 时它实际拿到的预算（ptc-runtime 的默认值）
+        defaultRunTimeoutMs: 120000
+        # enforce（默认，拒绝）| advise（只记审计不拦）
+        mode: enforce
+        # 审计默认写 <DSH_HOME>/logs/ask-guard.jsonl
+        # auditFile: 'C:/Users/27096/.dsh/logs/ask-guard.jsonl'

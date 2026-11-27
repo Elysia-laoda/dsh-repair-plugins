@@ -1,0 +1,3 @@
+- id: hide-context-rows
+  name: dsh-hide-context-rows
+  config: {}

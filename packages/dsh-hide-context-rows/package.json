@@ -1,0 +1,34 @@
+{
+  "name": "dsh-hide-context-rows",
+  "version": "0.1.0",
+  "description": "隐藏对话流里的「上下文注入」行（每次请求注入的 time-context / ptc-mode 等 runtime context），不影响轨迹页与模型输入。",
+  "license": "MIT",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/client.js",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "client": {
+      "platform": "web"
+    }
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "context-injection",
+    "ui"
+  ]
+}

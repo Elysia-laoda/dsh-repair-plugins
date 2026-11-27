@@ -1,0 +1,36 @@
+{
+  "name": "dsh-ask-guard",
+  "version": "0.1.0",
+  "description": "DSH 提问闸门：ask_user_question 必须挂在带满 12 分钟预算的 run_code 里（timeoutMs: 720000），否则在 tools/pre-execute 上拒绝。",
+  "license": "MIT",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "cordis.patch.yml",
+    "scripts",
+    "tests",
+    "e2e",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "scripts": {
+    "test": "node --test --test-force-exit \"tests/*.test.mjs\"",
+    "check": "node --check lib/index.js",
+    "install-plugin": "node scripts/install.mjs",
+    "uninstall-plugin": "node scripts/uninstall.mjs",
+    "e2e": "node e2e/run.mjs"
+  }
+}

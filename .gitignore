@@ -1,0 +1,9 @@
+# 运行时产物
+apply.log
+node_modules/
+*.log
+*.orig
+
+# 系统杂物
+.DS_Store
+Thumbs.db
