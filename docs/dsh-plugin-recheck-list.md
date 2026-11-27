@@ -164,7 +164,7 @@ Get-Content "$env:USERPROFILE\.dsh\logs\hide-context-rows.log" -Tail 1
 | `~/.dsh/skills/video-craft` → `D:\dshproject\video-craft-kit` | 视频制作/拆解统一入口（**junction 技能**；源 [Elysia-laoda/video-craft](https://github.com/Elysia-laoda/video-craft)） |
 | `~/.dsh/skills/video-shotcraft` → `D:\dshproject\video-shotcraft` | 产品片、镜头卡、Ink Press 模板（**junction 技能**；源为第三方 [Vincentwei1021/video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft)） |
 | `~/.dsh/skills/find-video-bgm/` + `~/.dsh/tools/find-bgm/` | BGM 识别与音频比对。技能源 [dsh-skills](https://github.com/Elysia-laoda/dsh-skills)，工具源 [find-bgm](https://github.com/Elysia-laoda/find-bgm) |
-| `~/.dsh/skills/logisim/`、`logisim-classic-lab-workflow/` + `~/.dsh/tools/logisim-classic-lab-tools/` | 无 GUI 读写/渲染/仿真 `.circ`。技能分别来自第三方 [HJWqa/Logisim-SKILL](https://github.com/HJWqa/Logisim-SKILL) 与 [Tebie888/logisim-classic-lab-tools](https://github.com/Tebie888/logisim-classic-lab-tools)；工具以上游为准（本机另存只读镜像） |
+| `~/.dsh/skills/logisim/`、`logisim-classic-lab-workflow/` + `~/.dsh/tools/logisim-classic-lab-tools/` | 无 GUI 读写/渲染/仿真 `.circ`。技能分别来自第三方 [HJWqa/Logisim-SKILL](https://github.com/HJWqa/Logisim-SKILL) 与 [Tebie888/logisim-classic-lab-tools](https://github.com/Tebie888/logisim-classic-lab-tools)；工具即上游克隆 |
 | `C:\Users\27096\.dsh\command-guard\delete-allowlist.json` | 删除白名单（用完即空，挂起时在此看原因） |
 | `D:\ZCodeprojecttt\command-guard\logs\audit.jsonl` | 闸门审计流水（`rule: allowlist` / `integrity` 都在这里） |
 
