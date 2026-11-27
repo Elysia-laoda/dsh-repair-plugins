@@ -59,12 +59,12 @@
 
 | 能力 | 本机位置 | 说明 | 新机怎么拿 |
 |---|---|---|---|
-| **视觉（默认路径）** | `~/.dsh/skills/aliyun-vl/` + `~/.dsh/tools/vlkit/`（源：[Elysia-laoda/vlkit](https://github.com/Elysia-laoda/vlkit)） | 阿里云百炼 `qwen3-vl`（看图/OCR/批量结构化）+ ASR。**默认走这条**，Vision Router 只兜底和做纯本地像素工具（2026-10-30 决定，OVH 匿名链 2 次/分钟限流） | `git clone` vlkit；密钥走 `ALIYUN_KEY_CSV` 环境变量或 `vlkit.local.json`（均不入库） |
+| **视觉（默认路径）** | 技能 `~/.dsh/skills/aliyun-vl/`（源：[dsh-skills/aliyun-vl](https://github.com/Elysia-laoda/dsh-skills)）+ 工具 `~/.dsh/tools/vlkit/`（源：[vlkit](https://github.com/Elysia-laoda/vlkit)） | 阿里云百炼 `qwen3-vl`（看图/OCR/批量结构化）+ ASR。**默认走这条**，Vision Router 只兜底和做纯本地像素工具（2026-10-30 决定，OVH 匿名链 2 次/分钟限流） | clone 两个仓库；技能复制到 `skills/aliyun-vl`，密钥走 `ALIYUN_KEY_CSV` 或 `vlkit.local.json` |
 | **视频制作 / 拆解** | `~/.dsh/skills/video-craft`（**junction** → `D:\dshproject\video-craft-kit`，后者是 [Elysia-laoda/video-craft](https://github.com/Elysia-laoda/video-craft) 的 git 克隆） | 统一入口：Remotion 代码成片（踩点、字幕轴、音效对齐）与拆片（抽帧、OCR 时间轴、BPM、评论） | `git clone https://github.com/Elysia-laoda/video-craft.git D:\dshproject\video-craft-kit`，再建 junction 覆盖 `skills/video-craft` |
-| **产品片 / 镜头卡** | `~/.dsh/skills/video-shotcraft`（**junction** → `D:\dshproject\video-shotcraft`） | 真实页面录制、镜头卡、Ink Press 模板、音效候选与对齐 | 上游仓库 clone 到同一路径后建 junction |
-| **音乐识别** | `~/.dsh/skills/find-video-bgm/` + `~/.dsh/tools/find-bgm/`（源：[Elysia-laoda/find-bgm](https://github.com/Elysia-laoda/find-bgm)） | 认 BGM、扒音频、判断两段是否同源、按实测参数复刻 | `git clone` find-bgm；音频素材不入库，用脚本重拉 |
-| **数字电路** | `~/.dsh/skills/logisim/`、`logisim-classic-lab-workflow/` + `~/.dsh/tools/logisim-classic-lab-tools/`（源：[Elysia-laoda/logisim-classic-lab-tools](https://github.com/Elysia-laoda/logisim-classic-lab-tools)） | 无 GUI 读写/渲染/仿真 `.circ`（含 Logisim-HUST 2.15） | `git clone` 后按 `docs/installation.md` 装 MCP server |
-| 其余技能 | `~/.dsh/skills/` 下各目录 | `agent-prompt-patterns`、`assertion-selfcheck`、`creative-divergence`、`visual-verification-discipline`、`third-party-skill-audit`、`command-guard`、`zcode-host-handover`、`bilibili-comments`、`borrow-library-navigation`、`ai-image-generation`、`illustration-to-live2d`、`code-rendered-video`（已被 video-craft 取代，保留兼容） | 整目录拷 |
+| **产品片 / 镜头卡** | `~/.dsh/skills/video-shotcraft`（**junction** → `D:\dshproject\video-shotcraft`，源：第三方 [Vincentwei1021/video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft)） | 真实页面录制、镜头卡、Ink Press 模板、音效候选与对齐 | `git clone https://github.com/Vincentwei1021/video-shotcraft.git` 到同一路径，再建 junction |
+| **音乐识别** | 技能 `~/.dsh/skills/find-video-bgm/`（源：[dsh-skills/find-video-bgm](https://github.com/Elysia-laoda/dsh-skills)）+ 工具 `~/.dsh/tools/find-bgm/`（源：[find-bgm](https://github.com/Elysia-laoda/find-bgm)） | 认 BGM、扒音频、判断两段是否同源、按实测参数复刻 | clone 两个仓库；技能复制进 `skills/`；音频素材不入库，用脚本重拉 |
+| **数字电路** | 技能 `logisim`（第三方 [HJWqa/Logisim-SKILL](https://github.com/HJWqa/Logisim-SKILL)，MIT）与 `logisim-classic-lab-workflow`（随工具仓库的 `skills/`）+ 工具 `~/.dsh/tools/logisim-classic-lab-tools/`（上游 [Tebie888/logisim-classic-lab-tools](https://github.com/Tebie888/logisim-classic-lab-tools)，MIT；本机另有一份只读镜像） | 无 GUI 读写/渲染/仿真 `.circ`（含 Logisim-HUST 2.15） | `git clone` 上游工具仓库 + HJWqa 技能仓库，技能分别落到 `skills/logisim`、`skills/logisim-classic-lab-workflow` |
+| 其余技能 | 全部在 [Elysia-laoda/dsh-skills](https://github.com/Elysia-laoda/dsh-skills)（14 份，含本表未单列的 `agent-prompt-patterns`、`assertion-selfcheck`、`creative-divergence`、`visual-verification-discipline`、`third-party-skill-audit`、`command-guard`、`zcode-host-handover`、`bilibili-comments`、`borrow-library-navigation`、`ai-image-generation`、`illustration-to-live2d`、`code-rendered-video`） | `git clone` 后把需要的目录复制进 `~/.dsh/skills/`；路径里用 `<user>` 占位，替换成本机用户名 |
 
 > 用 **junction 的技能**（`video-craft`、`video-shotcraft`）要注意：目标目录被移走或改名后，技能不会报错，只是在会话里**静默消失**。新机建链接时用绝对路径。
 
@@ -138,7 +138,7 @@ Remove-Item -LiteralPath 'D:\dshproject\_probe.mjs' -ErrorAction Stop   # 一次
 ## 7. 新机执行顺序
 
 1. clone 第 4 节四个公开仓库到 `D:\dshproject\`（或改 `link:` 路径）。
-2. 拷第 2.5 节的技能与本地工具（`aliyun-vl`、`vlkit`、`video-craft-kit`、`video-shotcraft`、`find-bgm`、`logisim*`），junction 型技能按绝对路径建链接。
+2. 拉第 2.5 节的全部来源：`dsh-skills`（14 份技能）、`vlkit`、`find-bgm`、`video-craft`、`video-shotcraft`（Vincentwei1021）、logisim 的两个第三方来源；junction 型技能用绝对路径建链接。
 3. 装第 1 节 9 个 → 逐个确认 `active`。
 4. 装第 2 节（按需）→ 同样逐个确认。
 5. 装 `@linxin666/dsh-doctor`，**立刻**写 `disabled: true`。
@@ -160,7 +160,7 @@ Remove-Item -LiteralPath 'D:\dshproject\_probe.mjs' -ErrorAction Stop   # 一次
 | 技能 `video-craft` | 项目 `video-craft-kit` | junction 挂载；引用 `references/09-曲目参数.md`、`templates/验收脚本/*` | 项目目录移动 → 技能静默消失 |
 | 技能 `video-craft` | 技能 `video-shotcraft`、`find-video-bgm` | 镜头卡/模板走 shotcraft；配乐识别走 find-bgm | 软引用，缺了仍能做片但要手动 |
 | 技能 `find-video-bgm` | 工具 `find-bgm` | 技能里的复算命令直接跑 `find-bgm/*.py` | 目录改名 → 命令失效 |
-| 技能 `logisim*` | 工具 `logisim-classic-lab-tools` + MCP 连接 | 技能给操作纪律，工具提供 `mcp__logisim-classic-lab__*` 工具 | MCP 未连接 → 技能里的工具调用全不可用（文档仍可读） |
+| 技能 `logisim*` | 工具 `logisim-classic-lab-tools`（上游 Tebie888，本机另有只读镜像）+ MCP 连接 | 技能给操作纪律（`logisim` 属 HJWqa，`logisim-classic-lab-workflow` 随工具仓库），工具提供 MCP 工具 | MCP 未连接 → 技能里的工具调用全不可用（文档仍可读） |
 | 插件 `dsh-command-guard` | 技能 `command-guard` + 白名单 JSON | 插件负责拦；技能写"被拦后怎么改"；白名单在 `~/.dsh/command-guard/delete-allowlist.json` | 插件换路径 → 技能里的命令路径过期（拒绝提示已改为自动取自身路径） |
 | 插件 `dsh-ask-guard` | 全局提问规则 + `ptc-runtime.maxTimeoutMs` | 插件拦"预算不足的提问"；`maxTimeoutMs: 780000` 保证 720000 不被 clamp 回 10 分钟 | 补丁丢失 → 12 分钟预算永远给不出来 |
 | 插件 `dsh-hide-context-rows` | 机制文档 + `check-client-selectors.mjs` | 文档解释「上下文注入行」来源；检查器验证 DOM 判据 | 判据改名 → 行重新出现，日志无异常 |
@@ -175,7 +175,7 @@ video-craft ──> video-craft-kit (git)
      ├─引用─> video-shotcraft ──> D:\dshproject\video-shotcraft (git)
      └─引用─> find-video-bgm ──> find-bgm (git)
 
-logisim / logisim-classic-lab-workflow 技能 ──> logisim-classic-lab-tools (git) ──> MCP 连接
+logisim 技能(HJWqa) / logisim-classic-lab-workflow(Tebie888) ──> 工具(Tebie888，本机镜像) ──> MCP 连接
 
 dsh-command-guard ──> delete-allowlist.json ；command-guard 技能描述同一套规则
 dsh-ask-guard ─────> ptc-runtime.maxTimeoutMs = 780000
