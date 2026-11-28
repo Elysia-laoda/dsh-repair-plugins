@@ -15,7 +15,7 @@
 | `Add-Ps7SelfRoute.ps1` | 给 `.ps1` 注入自路由片段（含非 ASCII 时补 UTF-8 BOM）；`-Remove` 可撤 |
 | `Add-Ps7Requires.ps1` | 另一种注入：`#requires -PSEdition Core`（要"失败得响"而不是静默转换时用） |
 | `Test-SelfRoute.ps1` | 验收探针：报告自己跑在哪个引擎、参数与退出码是否保真 |
-| `profile-router.ps1` | 写进 5.1 用户 profile 的托管块：带 `-File` 且目标在指定根下时改道 pwsh —— **唯一不需要脚本配合的一层** |
+| `profile-router.ps1` | 写进 5.1 用户 profile 的托管块：带 `-File` 且目标在指定根下时改道 pwsh —— **唯一不需要脚本配合的一层** | **只对加载 profile 的调用方有效**：`-NoProfile` 会绕过它；`$__r7Roots` 写死 `D:\ZCodeprojecttt`，换工作区必须改 |
 | `host-bin/` | `powershell` / `powershell.cmd` / `powershell5` / `powershell5.cmd` 四层名字垫片（装进 `$HOME\bin` 并保证在 Git Bash PATH 首位） |
 
 **两条例外**：`#requires` 与自路由片段互斥（前者先于片段拒绝执行）；脚本本体不能含 PS7 解析期语法（三元 `?:` 会让 5.1 直接 ParserError，片段没机会跑）。

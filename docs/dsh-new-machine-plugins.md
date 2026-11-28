@@ -78,7 +78,7 @@
 
 | 工具 | 用途 | 位置 | 换机注意 |
 |---|---|---|---|
-| **powershell7-routing** | PS5 调用→PS7 的整套路由：`host-bin` 四层垫片 + 自路由注入器 + profile 路由器 | <https://github.com/Elysia-laoda/powershell7-routing>（本机打包副本 `D:\ps7-routing-repo`；真源 `tools\psshim`） | 垫片装进 `$HOME\bin` 并确保它在 Git Bash PATH 首位；profile 路由器的 `$__r7Roots` 写死 `D:\ZCodeprojecttt` 必须改；PS7 已升到 **7.7.0**（文档里记的是 7.6.6） |
+| **powershell7-routing** | PS5 调用→PS7 的整套路由：`host-bin` 四层垫片 + 自路由注入器 + profile 路由器 | <https://github.com/Elysia-laoda/powershell7-routing>（本机打包副本 `D:\ps7-routing-repo`；真源 `tools\psshim`） | 垫片装进 `$HOME\bin` 并确保它在 Git Bash PATH 首位；profile 路由器的 `$__r7Roots` 写死 `D:\ZCodeprojecttt` 必须改；**`-NoProfile` 会绕过 profile 路由器**（实测 2026-11-28）；PS7 已升到 **7.7.0**（文档里记的是 7.6.6） |
 | **command-guard** | 删除前置绊线（见 §4，不重复） | 仓库 + 本机克隆 | — |
 | **Guest.ps1** | 主机→Win11-Lab 客机命令通道（WinRM 优先、vmrun 兜底，base64 过边界） | `tools\vm\Guest.ps1` | DPAPI 凭据换机作废，重跑 `-SaveCredential`；`vmrun` 路径写死 |
 | **Invoke-GuestBash.ps1 / capture-vm-window.ps1 / ocr-file.ps1** | 客机跑 bash 取回输出；PrintWindow 抓窗口；WinRT OCR | `tools\wsl-arch-dotfiles\`、`tools\` | 见下方三条机制；`ocr-file.ps1` 必须真 5.1 + `-NoProfile` |
