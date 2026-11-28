@@ -72,7 +72,7 @@
 
 ## 2.6 远古工具（ZCode 时期 2026-08~10 做的）
 
-来源：ZCode 会话库（`~/.zcode/cli/db/db.sqlite`，122 个会话）+ `_handover-dsh\TOOLS.md`；每条都用 `Test-Path` 与 `gh repo list` 实核过。
+来源：ZCode 会话库（`~/.zcode/cli/db/db.sqlite`，122 个会话）+ `_handover-dsh\TOOLS.md`；每条都用 `Test-Path` 与 `gh repo list` 实核过。**能单文件带走的已打包在本仓库 [`zcode-tools/`](../zcode-tools/README.md)**（26 个文件，含 `ps7`/`vm`/`screen`/`net`/`hardware`/`misc` 六组），换机直接拷目录，不必回 ZCode 找。
 
 ### 必带
 
@@ -89,7 +89,7 @@
 
 - **网络侧**（价值在写法不在结论）：`tools\net\Ensure-Proxy.ps1`、`Test-WebMatrix.ps1`；`Test-CnMirrors` / `Test-PipMirror` / `Get-MihomoDns` 只在还用 Clash Verge TUN + 命名管道时才有意义。
 - **虚机侧**：`tools\wsl-arch-dotfiles\{ArchVm,Run-QrDecode,ClipBridge,Invoke-VncInject}.ps1`、`cuttlefish-android17`（要 `cuttlefish-base` deb）。
-- **一次性但可复用**：`keydiag`（判读表值钱：扫描码错位=矩阵短路；cfgmgr32 采 0.2 ms vs `Get-PnpDevice` 1.1 s）、`cpu-core-topology.ps1`（P 核钉扎配方值钱）、`docx-five-tables`（结构层→渲染层双层验法）、`chaoxing-dl`、`pixel-driven-desktop-automation`（已发布）、`handwrite-ime`（已发布，本机两份是迁移前旧拷贝）、`zcode-whale-whisper`（未发布，若还跑 ZCode 才需要）。
+- **一次性但可复用**：`keydiag`（判读表值钱：扫描码错位=矩阵短路；cfgmgr32 采 0.2 ms vs `Get-PnpDevice` 1.1 s）、`cpu-core-topology.ps1`（P 核钉扎配方值钱）、`docx-five-tables`（结构层→渲染层双层验法）、`chaoxing-dl`、`pixel-driven-desktop-automation`（已发布）、`handwrite-ime`（已发布，本机两份是迁移前旧拷贝）、`zcode-whale-whisper`（**已发布**在 [whale-whisper](https://github.com/Elysia-laoda/whale-whisper) 的 `zcode/` 目录；但功能落后于同仓库 `dsh/` 那半，落后的是特性不是文件）。
 
 ### 不必带（已作废）
 
