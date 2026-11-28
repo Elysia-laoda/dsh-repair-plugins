@@ -83,7 +83,7 @@
 | **Guest.ps1** | 主机→Win11-Lab 客机命令通道（WinRM 优先、vmrun 兜底，base64 过边界） | `tools\vm\Guest.ps1` | DPAPI 凭据换机作废，重跑 `-SaveCredential`；`vmrun` 路径写死 |
 | **Invoke-GuestBash.ps1 / capture-vm-window.ps1 / ocr-file.ps1** | 客机跑 bash 取回输出；PrintWindow 抓窗口；WinRT OCR | `tools\wsl-arch-dotfiles\`、`tools\` | 见下方三条机制；`ocr-file.ps1` 必须真 5.1 + `-NoProfile` |
 | **ssdverify** | 容量/别名验证：写满再逐块回读 + SMART | `tools\ssdverify\` | 只读红绿扫描查不出虚标；SMART 要管理员 |
-| **powershell-safe-delete** | `Remove-Safely` 走回收站 + 还原（`Remove-Item` 从不走回收站） | `D:\ZCodeprojecttt\powershell-safe-delete`（**无 git、无公开仓库**） | 目前是**本机独苗**（模块只有 `.psd1` + `.psm1`）；目录里混着会话导出文件，补仓库前要剔除 |
+| **powershell-safe-delete** | `Remove-Safely` 送回收站 + `Get-RecycledItem` / `Restore-RecycledItem` 还原（`Remove-Item` 从不走回收站） | <https://github.com/Elysia-laoda/powershell-safe-delete>（原 `D:\ZCodeprojecttt\powershell-safe-delete`；2026-11-28 抢救发布） | 模块本体只有 `.psd1` + `.psm1`；原目录里的会话导出没有入库 |
 
 ### 按需
 
