@@ -70,6 +70,41 @@
 
 ---
 
+## 2.6 远古工具（ZCode 时期 2026-08~10 做的）
+
+来源：ZCode 会话库（`~/.zcode/cli/db/db.sqlite`，122 个会话）+ `_handover-dsh\TOOLS.md`；每条都用 `Test-Path` 与 `gh repo list` 实核过。
+
+### 必带
+
+| 工具 | 用途 | 位置 | 换机注意 |
+|---|---|---|---|
+| **powershell7-routing** | PS5 调用→PS7 的整套路由：`host-bin` 四层垫片 + 自路由注入器 + profile 路由器 | <https://github.com/Elysia-laoda/powershell7-routing>（本机打包副本 `D:\ps7-routing-repo`；真源 `tools\psshim`） | 垫片装进 `$HOME\bin` 并确保它在 Git Bash PATH 首位；profile 路由器的 `$__r7Roots` 写死 `D:\ZCodeprojecttt` 必须改；PS7 已升到 **7.7.0**（文档里记的是 7.6.6） |
+| **command-guard** | 删除前置绊线（见 §4，不重复） | 仓库 + 本机克隆 | — |
+| **Guest.ps1** | 主机→Win11-Lab 客机命令通道（WinRM 优先、vmrun 兜底，base64 过边界） | `tools\vm\Guest.ps1` | DPAPI 凭据换机作废，重跑 `-SaveCredential`；`vmrun` 路径写死 |
+| **Invoke-GuestBash.ps1 / capture-vm-window.ps1 / ocr-file.ps1** | 客机跑 bash 取回输出；PrintWindow 抓窗口；WinRT OCR | `tools\wsl-arch-dotfiles\`、`tools\` | 见下方三条机制；`ocr-file.ps1` 必须真 5.1 + `-NoProfile` |
+| **ssdverify** | 容量/别名验证：写满再逐块回读 + SMART | `tools\ssdverify\` | 只读红绿扫描查不出虚标；SMART 要管理员 |
+| **powershell-safe-delete** | `Remove-Safely` 走回收站 + 还原（`Remove-Item` 从不走回收站） | `D:\ZCodeprojecttt\powershell-safe-delete`（**无 git、无公开仓库**） | 目前是**本机独苗**（模块只有 `.psd1` + `.psm1`）；目录里混着会话导出文件，补仓库前要剔除 |
+
+### 按需
+
+- **网络侧**（价值在写法不在结论）：`tools\net\Ensure-Proxy.ps1`、`Test-WebMatrix.ps1`；`Test-CnMirrors` / `Test-PipMirror` / `Get-MihomoDns` 只在还用 Clash Verge TUN + 命名管道时才有意义。
+- **虚机侧**：`tools\wsl-arch-dotfiles\{ArchVm,Run-QrDecode,ClipBridge,Invoke-VncInject}.ps1`、`cuttlefish-android17`（要 `cuttlefish-base` deb）。
+- **一次性但可复用**：`keydiag`（判读表值钱：扫描码错位=矩阵短路；cfgmgr32 采 0.2 ms vs `Get-PnpDevice` 1.1 s）、`cpu-core-topology.ps1`（P 核钉扎配方值钱）、`docx-five-tables`（结构层→渲染层双层验法）、`chaoxing-dl`、`pixel-driven-desktop-automation`（已发布）、`handwrite-ime`（已发布，本机两份是迁移前旧拷贝）、`zcode-whale-whisper`（未发布，若还跑 ZCode 才需要）。
+
+### 不必带（已作废）
+
+`macos-*` 全线（2026-10-02 用户叫停，只留 `macOS-VM-HANDOFF.md`）、`Set-MihomoFakeIpFilter.ps1`（运行时已是 `redir-host`，没有 fake-ip 池）、`Probe-Control.ps1` / `Reload-Mihomo.ps1`（被 `Get-MihomoDns -Reload` 吸收）、`Shot-AndroidVm.ps1`（Workstation 把 `captureScreen` 划成 guest op）、Bliss GRUB 四件套、`Install-GuestPwsh7.ps1`（客机实际从商店装）、`zcode-integration`（绑 ZCode 0.16.9）、`zorvai-issue`（别人的 issue 草稿）、`enumcc`（依赖 `_ref\toolchain` 79 MB 自拼 dex，仓库不含）、`sms-code-relay`（与换机无关）。
+
+### 三条与机器无关的机制（比脚本值钱）
+
+1. **抓窗口只能用 `PrintWindow(PW_RENDERFULLCONTENT)`**：本机 GDI `BitBlt` 全屏恒黑；判据看亮度统计（`unique_lum` / `black_ratio`），别肉眼看。
+2. **WinRT 只能真 5.1**：PS7 没有 WinRT 投影 → 这类脚本写 `#requires -PSEdition Desktop`，而注入器靠"跳过任何 `#requires -PSEdition`"自动不去动它。
+3. **自路由片段的两条例外**：与 `#requires` 互斥（后者先于片段拒绝执行）；脚本本体不能含 PS7 解析期语法（三元 `?:` 会让 5.1 直接 ParserError，片段根本没机会跑），运行期特性（如 `-Parallel`）不受限。
+
+> 覆盖现状：`tools\psshim` 3/3、`tools\net` 6/6 带自路由片段，`tools\vm` 47/65；`tools\host` **0/2** 是漏网的两个（正好是要作废的那两个）。
+
+---
+
 ## 3. 装完必须立刻禁用（否则整页起不来）
 
 | 包名 | 版本 | 为什么 |
@@ -159,7 +194,7 @@ Remove-Item -LiteralPath 'D:\dshproject\_probe.mjs' -ErrorAction Stop   # 一次
 ## 7. 新机执行顺序
 
 1. clone 第 4 节四个公开仓库到 `D:\dshproject\`（或改 `link:` 路径）。
-2. 拉第 2.5 节的全部来源：`dsh-skills`（14 份技能）、`vlkit`、`find-bgm`、`video-craft`、`video-shotcraft`（Vincentwei1021）、logisim 的两个第三方来源；junction 型技能用绝对路径建链接。
+2. 拉第 2.5 节的全部来源（`dsh-skills`、`vlkit`、`find-bgm`、`video-craft`、`video-shotcraft`、logisim 两个第三方来源），再按第 2.6 节装 `powershell7-routing` 与 `Guest.ps1` 等必带工具；junction 型技能用绝对路径建链接。
 3. 装第 1 节 9 个 → 逐个确认 `active`。
 4. 装第 2 节（按需）→ 同样逐个确认。
 5. 装 `@linxin666/dsh-doctor`，**立刻**写 `disabled: true`。

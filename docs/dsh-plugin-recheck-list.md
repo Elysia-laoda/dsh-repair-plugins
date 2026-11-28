@@ -169,6 +169,9 @@ Select-String -Path "$d\cordis.patch.yml" -Pattern 'cot-translation' -Context 0,
 | `~/.dsh/skills/video-shotcraft` → `D:\dshproject\video-shotcraft` | 产品片、镜头卡、Ink Press 模板（**junction 技能**；源为第三方 [Vincentwei1021/video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft)） |
 | `~/.dsh/skills/find-video-bgm/` + `~/.dsh/tools/find-bgm/` | BGM 识别与音频比对。技能源 [dsh-skills](https://github.com/Elysia-laoda/dsh-skills)，工具源 [find-bgm](https://github.com/Elysia-laoda/find-bgm) |
 | `~/.dsh/skills/logisim/`、`logisim-classic-lab-workflow/` + `~/.dsh/tools/logisim-classic-lab-tools/` | 无 GUI 读写/渲染/仿真 `.circ`。技能分别来自第三方 [HJWqa/Logisim-SKILL](https://github.com/HJWqa/Logisim-SKILL) 与 [Tebie888/logisim-classic-lab-tools](https://github.com/Tebie888/logisim-classic-lab-tools)；工具即上游克隆 |
+| `~/.dsh/tools/dsh-session-archaeology\zc-read.mjs` / `zc-search.mjs` | 读/搜 ZCode 会话（`~/.zcode/cli/db/db.sqlite`，122 会话）—— 查远古工具与历史决策 |
+| `C:\Users\27096\bin\powershell*` + `tools\psshim\Test-SelfRoute.ps1` | PS5→PS7 垫片与验收探针；换机或 PS7 升级后跑一次（应报 `engine=Core`） |
+| `C:\Users\27096\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1` | 5.1 profile 路由器；`$__r7Roots` 写死 `D:\ZCodeprojecttt`，换工作区目录必须改 |
 | `C:\Users\27096\.dsh\command-guard\delete-allowlist.json` | 删除白名单（用完即空，挂起时在此看原因） |
 | `D:\ZCodeprojecttt\command-guard\logs\audit.jsonl` | 闸门审计流水（`rule: allowlist` / `integrity` 都在这里） |
 
