@@ -95,6 +95,23 @@
 
 `macos-*` 全线（2026-10-02 用户叫停，只留 `macOS-VM-HANDOFF.md`）、`Set-MihomoFakeIpFilter.ps1`（运行时已是 `redir-host`，没有 fake-ip 池）、`Probe-Control.ps1` / `Reload-Mihomo.ps1`（被 `Get-MihomoDns -Reload` 吸收）、`Shot-AndroidVm.ps1`（Workstation 把 `captureScreen` 划成 guest op）、Bliss GRUB 四件套、`Install-GuestPwsh7.ps1`（客机实际从商店装）、`zcode-integration`（绑 ZCode 0.16.9）、`zorvai-issue`（别人的 issue 草稿）、`enumcc`（依赖 `_ref\toolchain` 79 MB 自拼 dex，仓库不含）、`sms-code-relay`（与换机无关）。
 
+### 虚机网络与代理调整（为让客机好用而改的 VPN）
+
+宿主 Clash Verge Rev（TUN 适配器 `Meta`、DNS `198.18.0.2`）牵着三台 VM 的出网。下面是为"客机也能上网 / 下包 / 拉镜像"改过的设置。**持久层是 `profiles\Merge.yaml`**：GUI 写的 `config.yaml`、生成的 `clash-verge.yaml` 都会被订阅或 GUI 覆盖。
+
+| 调整 | 为什么 | 现在 |
+|---|---|---|
+| VM 设 `ethernet0.connectionType = "nat"` | **缺这行默认是 BRIDGED**：macOS 客机落到校园网 `10.34.x`，TLS 被锐捷自签证书 MITM（App Store / iCloud / 系统更新全坏，`O=Ruijie` 证书同时冒充 apple.com 与 swcdn.apple.com）；改 NAT 走宿主 TUN 后恢复真证书 | 仍应如此，查任何"客机网诡异"先看这行 |
+| 提权启动 `VMnetDHCP` + `VMware NAT Service` | 两个服务的启动类型是"自动"却可能已停止 → 客机没网关没租约（`en0` inactive、`ipconfig getpacket` 空） | 排障第一步 |
+| `Merge.yaml` 里固定 `mode: rule` | GUI 切到 **global** 会让国内站全挂（同一 179 域名探针：global 失败 11、rule 4–5；百度/淘宝 RST、CERNET 镜像 TLS 失败）；运行时 `PATCH /configs` 在重启后会被 GUI 选择覆盖 | 已固化，重启后仍生效 |
+| 去掉 `nameserver-policy` 里的 `#proxy` 后缀 | 订阅写的 `https://dns.google/dns-query#proxy` 被 mihomo 当成**网卡名**（profile 里没有叫 `proxy` 的组）→ `geosite:tld-!cn` 整桶失败，`.dev` / `.io` 全部 SERVFAIL | 已在 Merge.yaml 覆盖，改完**重启 GUI** 才生效 |
+| 不要改客机里的 DNS | TUN 有 `dns-hijack: any:53`，客机发往 223.5.5.5 / 8.8.8.8 / 网关的查询都被 mihomo 接管；换解析器会得到字节相同的 SERVFAIL | 永久结论 |
+| 不要 `PATCH interface-name` | 绑到具体网卡会与 TUN/gvisor 的出站处理打架，代理整体坏掉（百度直接 `SSL connection could not be established`），清回 `""` 即恢复 | 永久结论 |
+
+**两条已失效的旧修法**：① `fake-ip-filter` 那套（把域名加白，避免 `198.18/16` 骗过带保留网段防护的抓取器）在 2026-09-26 运行配置切成 `redir-host` 后**不再生效**，别照着修；② service mode 把 mihomo 的运行配置挪到 `C:\ProgramData\clash-verge-service\users\<hash>\runtime` 后，`PUT /configs` 热重载被拒（`path is not subpath of home directory or SAFE_PATHS`），**改完只能重启 GUI**。
+
+> 判据工具：`tools\net\Test-WebMatrix.ps1`（179 域名 DNS+HTTPS 矩阵，能分清"路由错"和"站点说不"）、`Get-MihomoDns.ps1`（直接问核心怎么解析，`-FlushCache/-Reload/-ShowConfigs`）。样板用法：把探针推进客机跑，别在宿主上猜。
+
 ### 三条与机器无关的机制（比脚本值钱）
 
 1. **抓窗口只能用 `PrintWindow(PW_RENDERFULLCONTENT)`**：本机 GDI `BitBlt` 全屏恒黑；判据看亮度统计（`unique_lum` / `black_ratio`），别肉眼看。

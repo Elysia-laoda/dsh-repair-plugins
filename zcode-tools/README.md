@@ -44,6 +44,9 @@
 
 ## net — 网络与代理
 
+> 虚机网络 + 代理的完整调整记录（VM 走 NAT、`mode: rule`、`#proxy` 后缀、`dns-hijack`、两条已失效的旧修法）见
+> [`docs/dsh-new-machine-plugins.md`](../docs/dsh-new-machine-plugins.md) 的 **2.6 · 虚机网络与代理调整**。下面三个脚本是那套结论的判据工具。
+
 | 文件 | 作用 | 注意 |
 |---|---|---|
 | `Ensure-Proxy.ps1` | 判断 Clash Verge 的 TUN 是开是关，需要时经命名管道打开并用真实下载量复核 | 绑死 Clash Verge 的配置目录、`verge-mihomo` 管道、`Meta` 网卡；换客户端即失效 |
