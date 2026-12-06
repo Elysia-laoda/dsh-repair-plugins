@@ -11,9 +11,9 @@
 | 档位 | 数量 | 含义 |
 |---|---|---|
 | **A · 每次升级必查** | 4 | 已确认因 DSH 升级断过，复发条件仍在 |
-| **B · 坏过，会复发** | 6 | 一次性或靠上游修好，升级仍可能再踩 |
-| **当前仍坏着** | 1 | `@goodandready/dsh-live-canvas`（上游未修） |
-| **已卸载** | 3 | `dsh-win32`、`dsh-memory-eternal`、`@goodandready/dsh-vision-bridge` |
+| **B · 坏过，会复发** | 4 | 一次性或靠上游修好，升级仍可能再踩 |
+| **当前仍坏着** | 0 | 坏的（`dsh-live-canvas`）与反复坏的（`dsh-config-manager`）已于 2026-12-06 移除 |
+| **已卸载** | 8 | `dsh-win32`、`dsh-memory-eternal`、`@goodandready/dsh-vision-bridge`，以及 2026-12-06 用量清退的 5 项（见第 3 节） |
 | **排除 · 不必再查** | 20 | 开发工作或纯关键词噪音 |
 
 ---
@@ -50,23 +50,36 @@
 | 插件 | 症状 | 现状 |
 |---|---|---|
 | `dsh-mnemon` | 0.1.7 移除 `settings.register` 后宿主 `TypeError`、4 个 sub-entry 卡 pending | 上游 0.5.15 修好，现 0.5.48 |
-| **`dsh-config-manager`** | `js-yaml` 导出名漂移 → `does not provide an export named 'NOT_RESOLVED'`，import 直接失败 | 已修（2026-11-27 active），修法见第 3 节；**非 pnpm 托管**，重装后要复查 |
-| `@sunjuntao/dsh-prompt-library` | peer 门禁拒装；或装上但「contributed no loader row」被静默过滤 | 靠钉版本（0.15.0 → 0.17.2 → 1.0.0） |
-| `@nanmicoder/dsh-agent-teams` | 日志逐条 `skipping profile bundle ... incompatible` | 等上游发版，现 0.1.31 正常 |
-| `@tt-a1i/archify-dsh` | pnpm 撞文件锁 `EPERM: rename ..._tmp_ -> archify-dsh`，留下**空壳目录**（有目录、无 `package.json`） | 现 1.1.0 正常；靠「空壳判定」发现 |
+| `@tt-a1i/archify-dsh` | pnpm 撞文件锁 `EPERM: rename ..._tmp_ -> archify-dsh`，留下**空壳目录**（有目录、无 `package.json`） | 现 1.1.0 正常；靠「空壳判定」发现。**每次 `plugin_manager` 改动都可能复现**，装完要确认它有 `package.json` |
 | **`dsh-hide-context-rows`** | 依赖 3 个内部细节：`__ModuleLoader__.load`、`[data-disclosure-header]`、`[data-context-source]`；任一改名即**静默失效**（行重新出现，而宿主面包屑 `~/.dsh/logs/hide-context-rows.log` 照旧写 `applied`，从日志看不出坏） | 已进仓库 [dsh-repair-plugins](https://github.com/Elysia-laoda/dsh-repair-plugins)（`packages/dsh-hide-context-rows`）；2026-11-27 核对 0.2.2-rc.5 的 ui-chat bundle，5 个判据全在 |
 | **思考过程翻译（内置特性）** | 官方实验包 `@deepseek-ai/dsh-experimental-cot-translation-bundle`，靠 profile patch 的 `cot-translation` 条目启用（本机 `provider: deepseek-account`、`targetLanguage: zh-CN`）。与 hide-context-rows 同属**对话渲染层**：条目被重写/变体改名/provider 凭证失效时，译文消失或退回原文，**不报错** | 升级后按第 6 节第 8 步验：patch 条目在不在 + 思考块展开是否仍有中文译文 |
 
 ---
 
-## 3. 当前状态（2026-11-27 实测）
+## 3. 当前状态（2026-12-06 实测）
+
+**已按用量清退 5 个插件 + 1 个 MCP**（判据：解压全部 587 个会话，统计原生 `tool/call` 与 PTC 里的 `tools.xxx(` 真实调用点，再叠加插件磁盘产物与日志）：
+
+| 插件 | 版本 | 实测用量 | 清退理由 |
+|---|---|---|---|
+| `dsh-univer-office` | 0.6.2 | 10 次 / 1 会话（10-09 后无） | 168 MB，性价比最差；Office 改用内置 `office-*` kit |
+| `dsh-config-manager` | 0.13.0 | 加载失败 | `js-yaml` 导出名漂移（`NOT_RESOLVED`）**再次复现**，且功能可由手工拷档案替代 |
+| `@goodandready/dsh-live-canvas` | 0.2.42 | 6 次 / 1 会话 | 每次都报 `Cannot read properties of undefined (reading 'validate')`，上游未修 |
+| `@nanmicoder/dsh-agent-teams` | 0.1.32 | **0 次** | 同类需求一直用 `subagent`（371 次） |
+| `@sunjuntao/dsh-prompt-library` | 1.0.0 | 0 次（数据 10-19 后未写） | 两个月没动过 |
+| Logisim MCP（`mcp-logisim-classic-lab`） | 2026-11-25 接入 | **0 次** | 工具定义在约 30 个会话里可见但从未被调用；技能保留，需要时按备份恢复 |
+
+回滚点：`~/.dsh/backup/plugin-removal-20261206/`（`package.json` + `pnpm-lock.yaml` + `cordis.patch.yml` 三件，拷回后 `pnpm install`）。loader 条目数 251 → 245，`node_modules` 约 335 MB → 127 MB。
+
+**保留但用量低**：`dsh-strata`（0.12.1，纯滚动条地图，无落盘/无调用，按用户要求保留）、`@wxg-prc-cpg/browser-skill-dsh-plugin`（24 次 / 1 会话，体积仅 0.15 MB）。
+
+> **`config-manager` 的修法仍留在下面存档**——如果哪天要装回来，同一个坑会再犯一次。
 
 | 插件 | 版本 | 状态 | 说明 |
 |---|---|---|---|
-| `@goodandready/dsh-live-canvas` | 0.2.37（已最新） | ❌ `failed` | `Cannot read properties of undefined (reading 'validate')`；peer 全满足，属上游代码问题，只能等发版。要静音可移出 bundles |
-| `dsh-config-manager` | 0.10.0 | ✅ `active`（已修） | 根因：它声明 `js-yaml ^5.4.1`，而档案 hoist 的是 `4.3.2`（缺 `NOT_RESOLVED`）。修法：把 `js-yaml@5.4.3` 装进 `node_modules\dsh-config-manager\node_modules\js-yaml`（外科式，避开整树重链接），重启后 import 通过 |
+| `dsh-config-manager`（已卸载，存档） | 0.13.0 | ❌ 复现失败 | 根因：它声明 `js-yaml ^5.4.1`，而档案 hoist 的是 `4.3.2`（缺 `NOT_RESOLVED`）。曾用外科式修法：把 `js-yaml@5.4.3` 装进 `node_modules\dsh-config-manager\node_modules\js-yaml`，重启后 import 通过；但 2026-12-06 复核又坏，说明该修法不耐升级 |
 
-**已卸载**：`dsh-win32`（peer 之外还和核心的 `subprocess` 服务重名，任何版本都起不来）、`dsh-memory-eternal`（`settings.register` 已移除）、`@goodandready/dsh-vision-bridge`（抢注 `vision_ground`，与 vision-router 冲突）。
+**已卸载（更早）**：`dsh-win32`（peer 之外还和核心的 `subprocess` 服务重名，任何版本都起不来）、`dsh-memory-eternal`（`settings.register` 已移除）、`@goodandready/dsh-vision-bridge`（抢注 `vision_ground`，与 vision-router 冲突）。
 
 ---
 
@@ -148,7 +161,9 @@ Select-String -Path "$d\cordis.patch.yml" -Pattern 'cot-translation' -Context 0,
 
 **是开发工作，不是故障**：`dsh-creativity-nudge`、`dsh-borrow-library`、`dsh-blender-plugin`、`dsh-ask-guard`、`dsh-android-porting`（运行时补丁集，不是插件）；`dsh-mobile-android` 根本不是 DSH 插件（Android Gradle 脚手架）。
 
-**纯噪音，无故障证据**：`dsh-context`、`dsh-strata`、`dsh-cost-meter`、`dsh-update-checker`、`upstream-radar`、`dsh-taskboard`、`dshmarket`、`dsh-vision-router`、`dsh-notify-me`、`dsh-free-search`、`dsh-better-sidebar`、`dsh-easyrewrite`、`dsh-univer-office`、`@liustack/modsearch`。
+**纯噪音，无故障证据**：`dsh-context`、`dsh-strata`、`dsh-cost-meter`、`dsh-update-checker`、`upstream-radar`、`dsh-taskboard`、`dshmarket`、`dsh-vision-router`、`dsh-notify-me`、`dsh-free-search`、`dsh-better-sidebar`、`dsh-easyrewrite`、`@liustack/modsearch`。
+
+> `dsh-univer-office` 原本也在这条噪音名单里；2026-12-06 已按用量清退，不再需要复检（见第 3 节）。
 
 其中两条单独记：
 - `@wxg-prc-cpg/browser-skill-dsh-plugin` 一直 active，坏的是外部 **`bsk` CLI 不在 PATH** —— 归因错了会白追 DSH 版本。

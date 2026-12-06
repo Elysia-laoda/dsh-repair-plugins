@@ -98,7 +98,18 @@ dsh-repair-plugins/
     lib/index.js                   宿主半（空壳，写 activation breadcrumb）
     lib/client.js                  客户端半（CSS :has() + MutationObserver）
     cordis.patch.yml               loader entry（insert）
+  docs/                            两份维护清单（新机安装 / 故障复检）
+  zcode-tools/                     ZCode 时期 26 个通用脚本（ps7 / vm / screen / net / hardware / misc）
+  scripts/check-docs-consistency.mjs   校验清单没把已清退插件当"建议安装"
 ```
+
+改了 `docs/` 里任何一份清单后跑一次：
+
+```powershell
+node scripts/check-docs-consistency.mjs
+```
+
+它会拦两类回归：已清退插件又出现在「必装 / 推荐扩展」的安装表格里，或某处提到它们却没写清"已移除/不装"。退出码非 0 即有问题。脚本里的 `RETIRED` 数组是唯一真源，新清退一个就往里加一行。
 
 ---
 
