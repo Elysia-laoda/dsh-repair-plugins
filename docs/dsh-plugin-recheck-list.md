@@ -12,8 +12,6 @@
 |---|---|---|
 | **A · 每次升级必查** | 4 | 已确认因 DSH 升级断过，复发条件仍在 |
 | **B · 坏过，会复发** | 4 | 一次性或靠上游修好，升级仍可能再踩 |
-| **当前仍坏着** | 0 | 坏的（`dsh-live-canvas`）与反复坏的（`dsh-config-manager`）已于 2026-12-06 移除 |
-| **已卸载** | 8 | `dsh-win32`、`dsh-memory-eternal`、`@goodandready/dsh-vision-bridge`，以及 2026-12-06 用量清退的 5 项（见第 3 节） |
 | **排除 · 不必再查** | 20 | 开发工作或纯关键词噪音 |
 
 ---
@@ -58,28 +56,9 @@
 
 ## 3. 当前状态（2026-12-06 实测）
 
-**已按用量清退 5 个插件 + 1 个 MCP**（判据：解压全部 587 个会话，统计原生 `tool/call` 与 PTC 里的 `tools.xxx(` 真实调用点，再叠加插件磁盘产物与日志）：
+A 档 4 个、B 档 4 个全部 `active`，**没有 `failed` / `pending` 条目**。`node_modules` 约 127 MB，loader 条目 245。
 
-| 插件 | 版本 | 实测用量 | 清退理由 |
-|---|---|---|---|
-| `dsh-univer-office` | 0.6.2 | 10 次 / 1 会话（10-09 后无） | 168 MB，性价比最差；Office 改用内置 `office-*` kit |
-| `dsh-config-manager` | 0.13.0 | 加载失败 | `js-yaml` 导出名漂移（`NOT_RESOLVED`）**再次复现**，且功能可由手工拷档案替代 |
-| `@goodandready/dsh-live-canvas` | 0.2.42 | 6 次 / 1 会话 | 每次都报 `Cannot read properties of undefined (reading 'validate')`，上游未修 |
-| `@nanmicoder/dsh-agent-teams` | 0.1.32 | **0 次** | 同类需求一直用 `subagent`（371 次） |
-| `@sunjuntao/dsh-prompt-library` | 1.0.0 | 0 次（数据 10-19 后未写） | 两个月没动过 |
-| Logisim MCP（`mcp-logisim-classic-lab`） | 2026-11-25 接入 | **0 次** | 工具定义在约 30 个会话里可见但从未被调用；技能保留，需要时按备份恢复 |
-
-回滚点：`~/.dsh/backup/plugin-removal-20261206/`（`package.json` + `pnpm-lock.yaml` + `cordis.patch.yml` 三件，拷回后 `pnpm install`）。loader 条目数 251 → 245，`node_modules` 约 335 MB → 127 MB。
-
-**保留但用量低**：`dsh-strata`（0.12.1，纯滚动条地图，无落盘/无调用，按用户要求保留）、`@wxg-prc-cpg/browser-skill-dsh-plugin`（24 次 / 1 会话，体积仅 0.15 MB）。
-
-> **`config-manager` 的修法仍留在下面存档**——如果哪天要装回来，同一个坑会再犯一次。
-
-| 插件 | 版本 | 状态 | 说明 |
-|---|---|---|---|
-| `dsh-config-manager`（已卸载，存档） | 0.13.0 | ❌ 复现失败 | 根因：它声明 `js-yaml ^5.4.1`，而档案 hoist 的是 `4.3.2`（缺 `NOT_RESOLVED`）。曾用外科式修法：把 `js-yaml@5.4.3` 装进 `node_modules\dsh-config-manager\node_modules\js-yaml`，重启后 import 通过；但 2026-12-06 复核又坏，说明该修法不耐升级 |
-
-**已卸载（更早）**：`dsh-win32`（peer 之外还和核心的 `subprocess` 服务重名，任何版本都起不来）、`dsh-memory-eternal`（`settings.register` 已移除）、`@goodandready/dsh-vision-bridge`（抢注 `vision_ground`，与 vision-router 冲突）。
+本清单只记录**当前装着**的插件。已卸载的不再列举——它们不会再坏第二次，写进来只会让复检时多查一遍。
 
 ---
 
@@ -110,7 +89,7 @@
 
 1. **插件清单与 loader 全量快照**：几乎每个会话都有，任何插件名都会命中。
 2. **`dsh-mnemon` 的自我注入串** `[dsh-mnemon:delegated review]`：486 个会话里 225 个含它，按命中数排序会把 mnemon 误判成头号故障（79 次）。
-3. **同一条报错串被反复匹配**：`dsh-win32 incompatible ... grant exemption` 让 cost-meter / update-checker / upstream-radar / better-sidebar 的「命中」全是假的。
+3. **同一条报错串被反复匹配**：一条 `incompatible ... grant exemption` 的报错会同时出现在 cost-meter / update-checker / upstream-radar / better-sidebar 的「命中」里，四个全是假的。
 
 **结论**：命中数只能排候选，不能当故障次数；判「该删未删」也必须回会话看动机。
 
@@ -163,11 +142,9 @@ Select-String -Path "$d\cordis.patch.yml" -Pattern 'cot-translation' -Context 0,
 
 **纯噪音，无故障证据**：`dsh-context`、`dsh-strata`、`dsh-cost-meter`、`dsh-update-checker`、`upstream-radar`、`dsh-taskboard`、`dshmarket`、`dsh-vision-router`、`dsh-notify-me`、`dsh-free-search`、`dsh-better-sidebar`、`dsh-easyrewrite`、`@liustack/modsearch`。
 
-> `dsh-univer-office` 原本也在这条噪音名单里；2026-12-06 已按用量清退，不再需要复检（见第 3 节）。
-
 其中两条单独记：
 - `@wxg-prc-cpg/browser-skill-dsh-plugin` 一直 active，坏的是外部 **`bsk` CLI 不在 PATH** —— 归因错了会白追 DSH 版本。
-- `dsh-vision-router` 唯一一次不兼容是别人撞它：`@goodandready/dsh-vision-bridge` 抢注 `vision_ground`，已卸 bridge。
+- `dsh-vision-router` 唯一一次不兼容是别人撞它：一个抢注 `vision_ground` 的同名工具插件，已卸。
 
 ---
 

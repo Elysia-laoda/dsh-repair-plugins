@@ -28,8 +28,6 @@
 | 7 | `dsh-mnemon` | 0.5.x | 记忆层 | 默认三档策略，另 4 个策略变体保持禁用 |
 | 8 | `dsh-notify-me` | 1.28.8 | 通知 | 纯宿主侧 |
 
-> `dsh-config-manager` 已从必装里剔除（2026-12-06）：它在本机反复坏在 `js-yaml` 导出名漂移上（`does not provide an export named 'NOT_RESOLVED'`），而功能只是配置备份/迁移，手工拷 `~/.dsh/profiles/desktop` 即可替代。
-
 ---
 
 ## 2. 推荐扩展（按需启用）
@@ -37,7 +35,7 @@
 | 包名 | 版本 | 说明 |
 |------|------|------|
 | `dsh-update-checker` | 1.7.3 | 更新提示（会顺手批量升插件，升完记得复检） |
-| `dsh-strata` | 0.12.1 | 会话滚动条地图（纯视觉，无落盘、无工具调用；本机保留） |
+| `dsh-strata` | 0.12.1 | 会话滚动条地图（纯视觉，无落盘、无工具调用） |
 | `dsh-free-search` | 0.9.99 | 免费搜索池 |
 | `@wxg-prc-cpg/browser-skill-dsh-plugin` | 0.6.0 | 浏览器自动化；**还需外部 `bsk` CLI 在 PATH**，否则 `bsk_*` 只给安装指引 |
 | `@tt-a1i/archify-dsh` | 1.1.0 | 架构图 |
@@ -47,17 +45,6 @@
 | `dsh-session-explorer` | 0.5.0 | 会话检索；**打过 node_modules 补丁**，见维修清单 |
 | `dsh-blender-plugin` | 3.0.6 | Blender 建模（bundled skill） |
 | `dsh-tray-launcher` | ~1.5.x | 可选，托盘启动（当前未装） |
-
-**已评估但建议不装**（2026-12-06 按 587 个会话的实测用量清退，全部已从本机移除）：
-
-| 包名 | 实测用量 | 不装的理由 |
-|---|---|---|
-| `dsh-univer-office` | 10 次调用 / 1 个会话（10-09 后无） | 体积 **168 MB**，性价比最差；Office 交付改用内置 `office-*` kit（`office_render` / `office_convert`） |
-| `dsh-config-manager` | 加载失败 | `js-yaml` 导出名漂移，反复坏；配置备份手工拷档案即可 |
-| `@goodandready/dsh-live-canvas` | 6 次 / 1 个会话 | 在 0.2.2-rc.5 上每次都报 `Cannot read properties of undefined (reading 'validate')`，功能实际是坏的 |
-| `@nanmicoder/dsh-agent-teams` | **0 次** | 同类需求一直用 `subagent`（371 次），团队编排没被用过 |
-| `@sunjuntao/dsh-prompt-library` | 0 次（数据 10-19 后未写） | 提示词库两个月没动过 |
-| Logisim MCP（`mcp-logisim-classic-lab`） | **0 次** | 2026-11-25 接入，工具定义在约 30 个会话里可见，但从未被调用；技能保留，需要时再按备份恢复 |
 
 ---
 
@@ -71,7 +58,7 @@
 | **视频制作 / 拆解** | `~/.dsh/skills/video-craft`（**junction** → `D:\dshproject\video-craft-kit`，后者是 [Elysia-laoda/video-craft](https://github.com/Elysia-laoda/video-craft) 的 git 克隆） | 统一入口：Remotion 代码成片（踩点、字幕轴、音效对齐）与拆片（抽帧、OCR 时间轴、BPM、评论） | `git clone https://github.com/Elysia-laoda/video-craft.git D:\dshproject\video-craft-kit`，再建 junction 覆盖 `skills/video-craft` |
 | **产品片 / 镜头卡** | `~/.dsh/skills/video-shotcraft`（**junction** → `D:\dshproject\video-shotcraft`，源：第三方 [Vincentwei1021/video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft)） | 真实页面录制、镜头卡、Ink Press 模板、音效候选与对齐 | `git clone https://github.com/Vincentwei1021/video-shotcraft.git` 到同一路径，再建 junction |
 | **音乐识别** | 技能 `~/.dsh/skills/find-video-bgm/`（源：[dsh-skills/find-video-bgm](https://github.com/Elysia-laoda/dsh-skills)）+ 工具 `~/.dsh/tools/find-bgm/`（源：[find-bgm](https://github.com/Elysia-laoda/find-bgm)） | 认 BGM、扒音频、判断两段是否同源、按实测参数复刻 | clone 两个仓库；技能复制进 `skills/`；音频素材不入库，用脚本重拉 |
-| **数字电路** | 技能 `logisim`（第三方 [HJWqa/Logisim-SKILL](https://github.com/HJWqa/Logisim-SKILL)，MIT）与 `logisim-classic-lab-workflow`（随工具仓库的 `skills/`）+ 工具 `~/.dsh/tools/logisim-classic-lab-tools/`（上游 [Tebie888/logisim-classic-lab-tools](https://github.com/Tebie888/logisim-classic-lab-tools)，MIT） | 无 GUI 读写/渲染/仿真 `.circ`（含 Logisim-HUST 2.15） | clone 上游工具仓库 + HJWqa 技能仓库；**MCP 默认不接**（本机实测 0 调用），要用再在 patch 里加 `insert` |
+| **数字电路** | 技能 `logisim`（第三方 [HJWqa/Logisim-SKILL](https://github.com/HJWqa/Logisim-SKILL)，MIT）与 `logisim-classic-lab-workflow`（随工具仓库的 `skills/`）+ 工具 `~/.dsh/tools/logisim-classic-lab-tools/`（上游 [Tebie888/logisim-classic-lab-tools](https://github.com/Tebie888/logisim-classic-lab-tools)，MIT） | 无 GUI 读写/渲染/仿真 `.circ`（含 Logisim-HUST 2.15） | clone 上游工具仓库 + HJWqa 技能仓库，技能分别落到 `skills/logisim`、`skills/logisim-classic-lab-workflow` |
 | 其余技能 | 全部在 [Elysia-laoda/dsh-skills](https://github.com/Elysia-laoda/dsh-skills)（14 份，含本表未单列的 `agent-prompt-patterns`、`assertion-selfcheck`、`creative-divergence`、`visual-verification-discipline`、`third-party-skill-audit`、`command-guard`、`zcode-host-handover`、`bilibili-comments`、`borrow-library-navigation`、`ai-image-generation`、`illustration-to-live2d`、`code-rendered-video`） | `git clone` 后把需要的目录复制进 `~/.dsh/skills/`；路径里用 `<user>` 占位，替换成本机用户名 |
 
 > 用 **junction 的技能**（`video-craft`、`video-shotcraft`）要注意：目标目录被移走或改名后，技能不会报错，只是在会话里**静默消失**。新机建链接时用绝对路径。
@@ -241,7 +228,6 @@ Remove-Item -LiteralPath 'D:\dshproject\_probe.mjs' -ErrorAction Stop   # 一次
 | 技能 `video-craft` | 项目 `video-craft-kit` | junction 挂载；引用 `references/09-曲目参数.md`、`templates/验收脚本/*` | 项目目录移动 → 技能静默消失 |
 | 技能 `video-craft` | 技能 `video-shotcraft`、`find-video-bgm` | 镜头卡/模板走 shotcraft；配乐识别走 find-bgm | 软引用，缺了仍能做片但要手动 |
 | 技能 `find-video-bgm` | 工具 `find-bgm` | 技能里的复算命令直接跑 `find-bgm/*.py` | 目录改名 → 命令失效 |
-| 技能 `logisim*` | 工具 `logisim-classic-lab-tools`（上游 Tebie888）+ **可选** MCP 连接 | 技能给操作纪律（`logisim` 属 HJWqa，`logisim-classic-lab-workflow` 随工具仓库），工具提供 MCP 工具 | MCP 未接（本机默认）→ 技能里的 MCP 工具调用不可用，但技能文档与本地脚本仍能用 |
 | 插件 `dsh-command-guard` | 技能 `command-guard` + 白名单 JSON | 插件负责拦；技能写"被拦后怎么改"；白名单在 `~/.dsh/command-guard/delete-allowlist.json` | 插件换路径 → 技能里的命令路径过期（拒绝提示已改为自动取自身路径） |
 | 插件 `dsh-ask-guard` | 全局提问规则 + `ptc-runtime.maxTimeoutMs` | 插件拦"预算不足的提问"；`maxTimeoutMs: 780000` 保证 720000 不被 clamp 回 10 分钟 | 补丁丢失 → 12 分钟预算永远给不出来 |
 | 插件 `dsh-hide-context-rows` | 机制文档 + `check-client-selectors.mjs` | 文档解释「上下文注入行」来源；检查器验证 DOM 判据 | 判据改名 → 行重新出现，日志无异常 |
@@ -257,7 +243,7 @@ video-craft ──> video-craft-kit (git)
      ├─引用─> video-shotcraft ──> D:\dshproject\video-shotcraft (git)
      └─引用─> find-video-bgm ──> find-bgm (git)
 
-logisim 技能(HJWqa) / logisim-classic-lab-workflow(Tebie888) ──> 工具(Tebie888) ──> MCP 连接
+logisim 技能(HJWqa) / logisim-classic-lab-workflow(Tebie888) ──> 工具(Tebie888)
 
 dsh-command-guard ──> delete-allowlist.json ；command-guard 技能描述同一套规则
 dsh-ask-guard ─────> ptc-runtime.maxTimeoutMs = 780000
