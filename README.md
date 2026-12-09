@@ -1,6 +1,6 @@
 # DSH 修理插件（dsh-repair-plugins）
 
-两个**修补 DSH 体验缺口**的小插件，一个仓库管理。它们都不是通用工具，而是针对具体缺口的补丁：
+三个**修补 DSH 体验缺口**的小插件，一个仓库管理。它们都不是通用工具，而是针对具体缺口的补丁：
 装了就生效，卸了就恢复，不碰会话数据与模型输入。
 
 实测基线：**DSH desktop `0.2.2-rc.5`**（Node ≥ 20）。MIT。
@@ -9,6 +9,7 @@
 |---|---|---|
 | [`dsh-ask-guard`](packages/dsh-ask-guard) | 提问会在用户看到之前被超时掐断 —— `ask_user_question` 自己没有超时参数，等待预算完全由外层 `run_code` 的 `timeoutMs` 决定（默认 120000 ms = 2 分钟） | 宿主插件（挂 `tools/pre-execute`） |
 | [`dsh-hide-context-rows`](packages/dsh-hide-context-rows) | 对话流里每条 `上下文注入 · <producer>` 折叠行（`time-context` / `ptc-mode` 等），核心没有开关 | 纯客户端插件（只改渲染） |
+| [`dsh-cot-translation-fallback`](packages/dsh-cot-translation-fallback) | 思考翻译的 provider 是单选、translator 没有回退：DeepSeek 登录态失效时整段思考只能显示原文，哪怕已经配好阿里云端点 | 宿主插件（包装 `translator.translate`） |
 
 ---
 
@@ -47,6 +48,12 @@ node packages/dsh-ask-guard/scripts/uninstall.mjs
 > 不能写成顶层 `- id: … name: …`：那是「覆盖已有条目」的语法，目标 id 不存在时 Loader 只 warn 后静默跳过（2026-11-14 实际踩过）。
 
 然后建联接、写 `link:` 依赖、`pnpm install`，**并重启 DSH**（客户端模块清单在宿主启动时生成，F5 刷新不带新客户端插件）。
+
+### dsh-cot-translation-fallback
+
+宿主插件，同样走 `insert` 行（见包内 README）。profile patch 是热加载的，保存后几秒内生效、不需要重启；
+审计日志 `~/.dsh/logs/cot-translation-fallback.jsonl` 里的 `{"event":"ready",...}` 就是激活凭据。
+本机安装时只建了联接并写入 `package.json` 依赖，`pnpm install` 留到下次例行安装时把 link 落进 lockfile。
 
 ---
 
@@ -98,6 +105,10 @@ dsh-repair-plugins/
     lib/index.js                   宿主半（空壳，写 activation breadcrumb）
     lib/client.js                  客户端半（CSS :has() + MutationObserver）
     cordis.patch.yml               loader entry（insert）
+  packages/dsh-cot-translation-fallback/  思考翻译主备回退（DeepSeek 登录态 → 阿里云）
+    lib/index.js                   包装 translator.translate + 会话内缓存复用
+    tests/fallback.test.mjs        离线单测（15 项）
+    README.md                      行为、配置、安装与实机验证记录
   docs/                            两份维护清单（新机安装 / 故障复检）
   zcode-tools/                     ZCode 时期 26 个通用脚本（ps7 / vm / screen / net / hardware / misc）
   scripts/check-docs-consistency.mjs   校验清单没把已清退插件当"建议安装"
@@ -125,6 +136,7 @@ node scripts/check-docs-consistency.mjs
 Two small repair plugins for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH), tested on `0.2.2-rc.5`:
 
 - **dsh-ask-guard** — enforces that an `ask_user_question` request carries a full 12-minute `run_code` budget (`timeoutMs: 720000`); otherwise it rejects the call at `tools/pre-execute`. Without it, questions are cancelled by the default 2-minute run timeout before the user ever sees them.
+- **dsh-cot-translation-fallback** — wraps the reasoning translator so that when the DeepSeek account route fails (expired login, quota, request failure), the same fragment is translated through the configured Aliyun OpenAI-compatible provider; results reuse the translator's own session cache.
 - **dsh-hide-context-rows** — a client-only plugin that hides the `上下文注入 · <producer>` disclosure rows from the chat transcript (DSH renders injected runtime context as visible rows with no setting to turn them off). Rendering only: trajectory view, session events and model input are untouched.
 
 Install: link-based (junction in the profile's `node_modules` + `link:` dependency + `pnpm install`); `dsh-ask-guard` ships `scripts/install.mjs`. `dsh-hide-context-rows` must be registered through an `insert:` entry and requires a host restart.

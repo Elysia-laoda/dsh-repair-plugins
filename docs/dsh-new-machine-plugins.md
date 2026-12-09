@@ -59,7 +59,7 @@
 | **产品片 / 镜头卡** | `~/.dsh/skills/video-shotcraft`（**junction** → `D:\dshproject\video-shotcraft`，源：第三方 [Vincentwei1021/video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft)） | 真实页面录制、镜头卡、Ink Press 模板、音效候选与对齐 | `git clone https://github.com/Vincentwei1021/video-shotcraft.git` 到同一路径，再建 junction |
 | **音乐识别** | 技能 `~/.dsh/skills/find-video-bgm/`（源：[dsh-skills/find-video-bgm](https://github.com/Elysia-laoda/dsh-skills)）+ 工具 `~/.dsh/tools/find-bgm/`（源：[find-bgm](https://github.com/Elysia-laoda/find-bgm)） | 认 BGM、扒音频、判断两段是否同源、按实测参数复刻 | clone 两个仓库；技能复制进 `skills/`；音频素材不入库，用脚本重拉 |
 | **数字电路** | 技能 `logisim`（第三方 [HJWqa/Logisim-SKILL](https://github.com/HJWqa/Logisim-SKILL)，MIT）与 `logisim-classic-lab-workflow`（随工具仓库的 `skills/`）+ 工具 `~/.dsh/tools/logisim-classic-lab-tools/`（上游 [Tebie888/logisim-classic-lab-tools](https://github.com/Tebie888/logisim-classic-lab-tools)，MIT） | 无 GUI 读写/渲染/仿真 `.circ`（含 Logisim-HUST 2.15） | clone 上游工具仓库 + HJWqa 技能仓库，技能分别落到 `skills/logisim`、`skills/logisim-classic-lab-workflow` |
-| 其余技能 | 全部在 [Elysia-laoda/dsh-skills](https://github.com/Elysia-laoda/dsh-skills)（14 份，含本表未单列的 `agent-prompt-patterns`、`assertion-selfcheck`、`creative-divergence`、`visual-verification-discipline`、`third-party-skill-audit`、`command-guard`、`zcode-host-handover`、`bilibili-comments`、`borrow-library-navigation`、`ai-image-generation`、`illustration-to-live2d`、`code-rendered-video`） | `git clone` 后把需要的目录复制进 `~/.dsh/skills/`；路径里用 `<user>` 占位，替换成本机用户名 |
+| 其余技能 | 全部在 [Elysia-laoda/dsh-skills](https://github.com/Elysia-laoda/dsh-skills)（15 份，含本表未单列的 `agent-prompt-patterns`、`assertion-selfcheck`、`creative-divergence`、`visual-verification-discipline`、`third-party-skill-audit`、`command-guard`、`zcode-host-handover`、`bilibili-comments`、`borrow-library-navigation`、`ai-image-generation`、`illustration-to-live2d`、`code-rendered-video`、`novel-revision`） | `git clone` 后把需要的目录复制进 `~/.dsh/skills/`；路径里用 `<user>` 占位，替换成本机用户名 |
 
 > 用 **junction 的技能**（`video-craft`、`video-shotcraft`）要注意：目标目录被移走或改名后，技能不会报错，只是在会话里**静默消失**。新机建链接时用绝对路径。
 
@@ -145,6 +145,8 @@
 | `dsh-creativity-nudge` | 0.1.0 | <https://github.com/Elysia-laoda/dsh-creativity-nudge> | `D:\dshproject\dsh-creativity-nudge` |
 | `dsh-ask-guard` | 0.1.0 | <https://github.com/Elysia-laoda/dsh-repair-plugins>（`packages/dsh-ask-guard`） | `D:\dshproject\dsh-repair-plugins\packages\dsh-ask-guard` |
 | `dsh-hide-context-rows` | 0.1.0 | 同上（`packages/dsh-hide-context-rows`） | `D:\dshproject\dsh-repair-plugins\packages\dsh-hide-context-rows` |
+| `dsh-cot-translation-fallback` | 0.1.0 | 同上（`packages/dsh-cot-translation-fallback`） | `D:\dshproject\dsh-repair-plugins\packages\dsh-cot-translation-fallback` |
+| `dsh-dialogue-search` | 0.3.1 | <https://github.com/Elysia-laoda/dsh-dialogue-search> | `D:\doubaoprotecttt\dsh-dialogue-search`（`lib/`、`dist/` 不入库，从源码装要先 `pnpm install && pnpm build`） |
 
 ### 4.1 内置实验特性：思考过程翻译（与 hide-context-rows 同属对话渲染层）
 
@@ -166,6 +168,7 @@
 - **服务**：Bing（默认）/ Google / 付费 DeepSeek Flash（本机选 `deepseek-account`）；目标语言 `auto` 跟界面语言，也可 `zh` / `en` / `ja`。
 - **行为**：只翻展开的思考正文；折叠摘要保留原文；展开区有「查看原文 / 查看译文」切换；原文始终留在 Session 与模型上下文里；译文按 Session 缓存，重开可复用。
 - **代价与风险**：展开的思考内容会发给所选服务（匿名 Bing/Google 端点可能限流，大陆可达性看网络）；付费 Flash 是**每个未缓存片段一次独立查询**（关闭思考）；单次请求有 4000 UTF-16 字符上限。
+- **回退链（2026-12-06 起）**：本机额外装了 `dsh-cot-translation-fallback`（见 §4）。主 provider 仍是 `deepseek-account`；登录态失效（token 过期 / 未登录 / 额度用尽 / 请求失败）时，同一片段自动改走已配置的阿里云 OpenAI 兼容路由（`llm-pi-ai` 的 `ali`，默认 `deepseek-v4.1-flash-1017`）。回退结果沿用 translator 的会话缓存；主路由失败后冷却 120s，冷却期内直接走回退。审计：`~/.dsh/logs/cot-translation-fallback.jsonl`。宿主插件，profile patch 热加载，不需要重启；回退端点默认开启思考，译文之外可能带少量思考 token。
 
 三件套缺一不可（否则 DSH 更新按 lockfile 回收目录，插件静默消失）：
 
@@ -233,6 +236,7 @@ Remove-Item -LiteralPath 'D:\dshproject\_probe.mjs' -ErrorAction Stop   # 一次
 | 插件 `dsh-hide-context-rows` | 机制文档 + `check-client-selectors.mjs` | 文档解释「上下文注入行」来源；检查器验证 DOM 判据 | 判据改名 → 行重新出现，日志无异常 |
 | 特性 `cot-translation`（内置） | `deepseek-account` 凭证 + 客户端 ui-chat | 官方实验包；patch 条目指定 provider 与目标语言；译文只加在渲染层 | 凭证失效或 patch 条目丢失 → 译文消失、退回原文，不报错 |
 | 插件 `dsh-session-explorer` | 工具 `dsh-session-archaeology` | 前者做界面检索，后者直接解 zstd 读同一批会话 | 会话格式升级 → 两边同时失效；先修工具再修插件 |
+| 插件 `dsh-dialogue-search` | DSH 客户端 `uiWorkspace` + `~/.dsh/storages/dialogue-search.sqlite` | 左侧「对话净搜」注册在 `sidebar.panellist`；跳转走 `uiWorkspace.openSession` | 该接口改名/移除 → 点结果无反应且不报错（0.3.1 修过一次） |
 | 技能 `visual-verification-discipline` | 被 `video-craft`、`archify` 引用 | 视觉产物验收纪律 | 软引用 |
 
 ```

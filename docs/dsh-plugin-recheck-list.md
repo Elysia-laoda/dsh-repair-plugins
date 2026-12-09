@@ -11,7 +11,7 @@
 | 档位 | 数量 | 含义 |
 |---|---|---|
 | **A · 每次升级必查** | 4 | 已确认因 DSH 升级断过，复发条件仍在 |
-| **B · 坏过，会复发** | 4 | 一次性或靠上游修好，升级仍可能再踩 |
+| **B · 坏过，会复发** | 5 | 一次性或靠上游修好，升级仍可能再踩 |
 | **排除 · 不必再查** | 20 | 开发工作或纯关键词噪音 |
 
 ---
@@ -43,12 +43,13 @@
 
 ---
 
-## 2. B 档：坏过、仍有复发条件（6 个）
+## 2. B 档：坏过、仍有复发条件（5 个）
 
 | 插件 | 症状 | 现状 |
 |---|---|---|
 | `dsh-mnemon` | 0.1.7 移除 `settings.register` 后宿主 `TypeError`、4 个 sub-entry 卡 pending | 上游 0.5.15 修好，现 0.5.48 |
 | `@tt-a1i/archify-dsh` | pnpm 撞文件锁 `EPERM: rename ..._tmp_ -> archify-dsh`，留下**空壳目录**（有目录、无 `package.json`） | 现 1.1.0 正常；靠「空壳判定」发现。**每次 `plugin_manager` 改动都可能复现**，装完要确认它有 `package.json` |
+| **`dsh-dialogue-search`** | 点检索结果跳不回原会话，且**无任何报错**：旧的 `sessions.open(id)` 在当前 DSH 上不存在，`switchSession` 返回 `unsupported` 后被静默吞掉 | 0.3.1 改用 `uiWorkspace.openSession(id)` 修好并在真机验证；**该 API 是 DSH 内部接口，升级后必查跳转** |
 | **`dsh-hide-context-rows`** | 依赖 3 个内部细节：`__ModuleLoader__.load`、`[data-disclosure-header]`、`[data-context-source]`；任一改名即**静默失效**（行重新出现，而宿主面包屑 `~/.dsh/logs/hide-context-rows.log` 照旧写 `applied`，从日志看不出坏） | 已进仓库 [dsh-repair-plugins](https://github.com/Elysia-laoda/dsh-repair-plugins)（`packages/dsh-hide-context-rows`）；2026-11-27 核对 0.2.2-rc.5 的 ui-chat bundle，5 个判据全在 |
 | **思考过程翻译（内置特性）** | 官方实验包 `@deepseek-ai/dsh-experimental-cot-translation-bundle`，靠 profile patch 的 `cot-translation` 条目启用（本机 `provider: deepseek-account`、`targetLanguage: zh-CN`）。与 hide-context-rows 同属**对话渲染层**：条目被重写/变体改名/provider 凭证失效时，译文消失或退回原文，**不报错** | 升级后按第 6 节第 8 步验：patch 条目在不在 + 思考块展开是否仍有中文译文 |
 
