@@ -145,7 +145,7 @@
 | `dsh-creativity-nudge` | 0.1.0 | <https://github.com/Elysia-laoda/dsh-creativity-nudge> | `D:\dshproject\dsh-creativity-nudge` |
 | `dsh-ask-guard` | 0.1.0 | <https://github.com/Elysia-laoda/dsh-repair-plugins>（`packages/dsh-ask-guard`） | `D:\dshproject\dsh-repair-plugins\packages\dsh-ask-guard` |
 | `dsh-hide-context-rows` | 0.1.0 | 同上（`packages/dsh-hide-context-rows`） | `D:\dshproject\dsh-repair-plugins\packages\dsh-hide-context-rows` |
-| `dsh-cot-translation-fallback` | 0.1.0 | 同上（`packages/dsh-cot-translation-fallback`） | `D:\dshproject\dsh-repair-plugins\packages\dsh-cot-translation-fallback` |
+| `dsh-cot-translation-fallback` | 0.1.1 | 同上（`packages/dsh-cot-translation-fallback`） | `D:\dshproject\dsh-repair-plugins\packages\dsh-cot-translation-fallback` |
 | `dsh-dialogue-search` | 0.3.1 | <https://github.com/Elysia-laoda/dsh-dialogue-search> | `D:\doubaoprotecttt\dsh-dialogue-search`（`lib/`、`dist/` 不入库，从源码装要先 `pnpm install && pnpm build`） |
 
 ### 4.1 内置实验特性：思考过程翻译（与 hide-context-rows 同属对话渲染层）
@@ -168,7 +168,7 @@
 - **服务**：Bing（默认）/ Google / 付费 DeepSeek Flash（本机选 `deepseek-account`）；目标语言 `auto` 跟界面语言，也可 `zh` / `en` / `ja`。
 - **行为**：只翻展开的思考正文；折叠摘要保留原文；展开区有「查看原文 / 查看译文」切换；原文始终留在 Session 与模型上下文里；译文按 Session 缓存，重开可复用。
 - **代价与风险**：展开的思考内容会发给所选服务（匿名 Bing/Google 端点可能限流，大陆可达性看网络）；付费 Flash 是**每个未缓存片段一次独立查询**（关闭思考）；单次请求有 4000 UTF-16 字符上限。
-- **回退链（2026-12-06 起）**：本机额外装了 `dsh-cot-translation-fallback`（见 §4）。主 provider 仍是 `deepseek-account`；登录态失效（token 过期 / 未登录 / 额度用尽 / 请求失败）时，同一片段自动改走已配置的阿里云 OpenAI 兼容路由（`llm-pi-ai` 的 `ali`，默认 `deepseek-v4.1-flash-1017`）。回退结果沿用 translator 的会话缓存；主路由失败后冷却 120s，冷却期内直接走回退。审计：`~/.dsh/logs/cot-translation-fallback.jsonl`。宿主插件，profile patch 热加载，不需要重启；回退端点默认开启思考，译文之外可能带少量思考 token。
+- **回退链（2026-12-06 起）**：本机额外装了 `dsh-cot-translation-fallback`（见 §4）。主 provider 仍是 `deepseek-account`；登录态失效（token 过期 / 未登录 / 额度用尽 / 请求失败）时，同一片段自动改走已配置的阿里云 OpenAI 兼容路由（`llm-pi-ai` 的 `ali`，默认 `deepseek-v4.1-flash-1017`）。回退结果沿用 translator 的会话缓存；主路由失败后冷却 120s，冷却期内直接走回退。审计：`~/.dsh/logs/cot-translation-fallback.jsonl`。宿主插件，profile patch 热加载，不需要重启。**档位与模型能力必须对得上**：`ali` 的 `deepseek-v4.1-flash-1017` 只声明 `low/medium/high`，宿主 `prepareCall` 对未声明的档位不夹取、直接抛 `UNSUPPORTED_REASONING_EFFORT`（2026-12-12 现场故障就是这个：每次回退都在发请求前被打死，还被 translator.storage 掩成 `TRANSLATION_STORAGE_ERROR`）。插件现在会在发请求前按模型能力改选档位，宿主仍拒绝时去掉档位重试一次，所以配 `off` 也安全（实际走 `low`，可能带少量思考 token）。
 
 三件套缺一不可（否则 DSH 更新按 lockfile 回收目录，插件静默消失）：
 

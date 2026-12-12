@@ -45,7 +45,7 @@ function harness({ translator, llm }) {
       callback(child)
     },
   }
-  return { ctx, deps: () => deps, dispose() { while (disposers.length > 0) disposers.pop()() } }
+  return { ctx, deps: () => deps, disposers, dispose() { while (disposers.length > 0) disposers.pop()() } }
 }
 
 function makeTranslator(convert, extra = {}) {
@@ -61,8 +61,12 @@ function makeTranslator(convert, extra = {}) {
   return translator
 }
 
-function makeLlm({ chunks, fail, capture } = {}) {
+/** 默认模拟 ali 的 deepseek-v4.1-flash-1017：只声明 low/medium/high，没有 off。 */
+const ALI_EFFORTS = Object.freeze([{ id: 'low', name: 'low' }, { id: 'medium', name: 'medium' }, { id: 'high', name: 'high' }])
+
+function makeLlm({ chunks, fail, capture, modelInfo, failPrepare } = {}) {
   const calls = []
+  const info = modelInfo === undefined ? { reasoning: { efforts: [...ALI_EFFORTS] } } : modelInfo
   const defaultChunks = [
     { type: 'block-start', index: 0, blockType: 'text' },
     { type: 'text-delta', index: 0, text: '你好，世界。' },
@@ -71,11 +75,20 @@ function makeLlm({ chunks, fail, capture } = {}) {
   ]
   return {
     calls,
-    async prepareCall(call, signal) {
-      calls.push({ call, signal })
+    /** 与宿主同一套语义：第三个参数是按模型能力改写控制项的 configure 回调。 */
+    async prepareCall(call, signal, configure) {
+      const { provider, model, ...controls } = call
+      const resolved = typeof configure === 'function'
+        ? { provider, model, ...configure(controls, info) }
+        : { ...call }
+      calls.push({ call, signal, resolved })
       if (capture) capture.call = call
+      if (typeof failPrepare === 'function') {
+        const error = failPrepare(calls.length - 1)
+        if (error !== undefined) throw error
+      }
       return {
-        config: { ...call },
+        config: { ...resolved },
         stream() {
           return (async function* () {
             if (fail) throw fail
@@ -85,6 +98,13 @@ function makeLlm({ chunks, fail, capture } = {}) {
       }
     },
   }
+}
+
+/** 宿主的 llm 错误带上 code，插件按 code 决定是否重试。 */
+function llmError(code, message = code) {
+  const error = new Error(message)
+  error.code = code
+  return error
 }
 
 function makeStorage() {
@@ -148,7 +168,9 @@ test('login-state failure falls back to the configured provider', async () => {
   assert.equal(llm.calls.length, 1)
   assert.equal(llm.calls[0].call.provider, 'ali')
   assert.equal(llm.calls[0].call.model, DEFAULTS.model)
+  // 配置写的是 off，但该模型只声明 low/medium/high：宿主不做夹取，必须在这里收口。
   assert.equal(llm.calls[0].call.reasoningEffort, 'off')
+  assert.equal(llm.calls[0].resolved.reasoningEffort, 'low')
   assert.equal(llm.calls[0].call.maxTokens, DEFAULTS.maxTokens)
 })
 
@@ -297,4 +319,121 @@ test('diagnose mode runs one live translation and records it', async () => {
   assert.ok(diagnosis, 'diagnose record expected')
   assert.equal(diagnosis.ok, true)
   assert.equal(diagnosis.preview, '你好，世界。')
+})
+
+test('a declared reasoning effort is sent unchanged', async () => {
+  const translator = makeTranslator(async () => { throw translationError('TRANSLATION_UNAVAILABLE') })
+  const llm = makeLlm({
+    modelInfo: { reasoning: { efforts: [{ id: 'off', name: 'off' }, { id: 'low', name: 'low' }] } },
+  })
+  const h = harness({ translator, llm })
+  apply(h.ctx, baseConfig())
+  assert.equal(await translator.translate(SPEC, undefined), '你好，世界。')
+  assert.equal(llm.calls[0].resolved.reasoningEffort, 'off')
+})
+
+test('an unsupported effort degrades to the cheapest declared level', async () => {
+  const translator = makeTranslator(async () => { throw translationError('TRANSLATION_UNAVAILABLE') })
+  const llm = makeLlm({
+    modelInfo: { reasoning: { efforts: [{ id: 'minimal', name: 'minimal' }, { id: 'high', name: 'high' }] } },
+  })
+  const h = harness({ translator, llm })
+  apply(h.ctx, baseConfig())
+  assert.equal(await translator.translate(SPEC, undefined), '你好，世界。')
+  assert.equal(llm.calls[0].resolved.reasoningEffort, 'minimal')
+})
+
+test('a model without reasoning drops the effort instead of being rejected', async () => {
+  const translator = makeTranslator(async () => { throw translationError('TRANSLATION_UNAVAILABLE') })
+  const llm = makeLlm({ modelInfo: {} })
+  const h = harness({ translator, llm })
+  apply(h.ctx, baseConfig())
+  assert.equal(await translator.translate(SPEC, undefined), '你好，世界。')
+  assert.equal('reasoningEffort' in llm.calls[0].resolved, false)
+})
+
+test('a host that rejects the effort retries once without it', async () => {
+  const auditFile = tempAudit()
+  const translator = makeTranslator(async () => { throw translationError('TRANSLATION_UNAVAILABLE') })
+  const llm = makeLlm({ failPrepare: (index) => index === 0 ? llmError('UNSUPPORTED_REASONING_EFFORT') : undefined })
+  const h = harness({ translator, llm })
+  apply(h.ctx, baseConfig({ auditFile }))
+  assert.equal(await translator.translate(SPEC, undefined), '你好，世界。')
+  assert.equal(llm.calls.length, 2)
+  assert.equal('reasoningEffort' in llm.calls[1].call, false)
+  const events = readFileSync(auditFile, 'utf8').trim().split('\n').map((line) => JSON.parse(line))
+  assert.ok(events.some((line) => line.event === 'effort-dropped'))
+})
+
+/** 宿主的真实 storage 会把 operation 里的任何失败掩成 TRANSLATION_STORAGE_ERROR。 */
+function makeMaskingStorage() {
+  return {
+    async run(_id, _identity, _signal, operation) {
+      try {
+        return await operation({ request: async () => 0, result: async () => undefined })
+      } catch {
+        throw translationError('TRANSLATION_STORAGE_ERROR', 'Stored translation records are invalid or unavailable')
+      }
+    },
+  }
+}
+
+test('a failed fallback request surfaces its own error and is not retried', async () => {
+  const auditFile = tempAudit()
+  const translator = makeTranslator(async () => { throw translationError('TRANSLATION_UNAVAILABLE') }, { storage: makeMaskingStorage() })
+  const llm = makeLlm({ fail: llmError('TRANSLATION_HTTP_ERROR', 'upstream 502') })
+  const h = harness({ translator, llm })
+  apply(h.ctx, baseConfig({ auditFile }))
+  await assert.rejects(translator.translate(SPEC, undefined), /upstream 502/)
+  // 一次回退只发一次模型请求：不能被「存储坏了」的判断放大成重试。
+  assert.equal(llm.calls.length, 1)
+  const events = readFileSync(auditFile, 'utf8').trim().split('\n').map((line) => JSON.parse(line))
+  assert.equal(events.some((line) => line.event === 'fallback-no-cache'), false)
+  assert.equal(events.at(-1).event, 'fallback-failed')
+  assert.equal(events.at(-1).code, 'TRANSLATION_HTTP_ERROR')
+})
+
+test('a hot reload replaces the wrapper instead of stacking layers', async () => {
+  const auditFile = tempAudit()
+  let primaryCalls = 0
+  const translator = makeTranslator(async () => { primaryCalls += 1; throw translationError('TRANSLATION_UNAVAILABLE') })
+  const llm = makeLlm()
+  const h = harness({ translator, llm })
+  // 模拟 cordis 热加载：旧实例（诊断开关 forceFallback 开着）先装，新实例随后装，
+  // 旧 fiber 再晚一步清理 —— 旧配置不能继续生效，包装也不能叠成两层。
+  apply(h.ctx, baseConfig({ auditFile, forceFallback: true }))
+  const oldDisposers = [...h.disposers]
+  apply(h.ctx, baseConfig({ auditFile }))
+  for (const dispose of oldDisposers) dispose()
+  assert.equal(await translator.translate(SPEC, undefined), '你好，世界。')
+  // 新配置生效：主路由被尝试了一次（旧层若还压在上面，这里会是 0）。
+  assert.equal(primaryCalls, 1)
+  assert.equal(llm.calls.length, 1)
+  const events = readFileSync(auditFile, 'utf8').trim().split('\n').map((line) => JSON.parse(line))
+  assert.ok(events.some((line) => line.event === 'rewrapped'))
+  const fallbacks = events.filter((line) => line.event === 'fallback')
+  assert.equal(fallbacks.length, 1)
+  assert.equal(fallbacks[0].reason, 'primary-failed')
+})
+
+test('an unmarked wrapper from an older plugin version is dropped too', async () => {
+  let primaryCalls = 0
+  let staleCalls = 0
+  class HostTranslator {
+    async translate() { primaryCalls += 1; throw translationError('TRANSLATION_UNAVAILABLE') }
+  }
+  const translator = new HostTranslator()
+  translator.storage = makeStorage()
+  // 0.1.x 的包装：没有 INNER 标记，热加载后压最外层，靠标记追溯不到头。
+  translator.translate = async function stale(spec, signal) {
+    staleCalls += 1
+    return await HostTranslator.prototype.translate.call(translator, spec, signal)
+  }
+  const llm = makeLlm()
+  const h = harness({ translator, llm })
+  apply(h.ctx, baseConfig())
+  assert.equal(await translator.translate(SPEC, undefined), '你好，世界。')
+  // 原型上取回宿主方法：旧层被绕过，只经新包装一次。
+  assert.equal(staleCalls, 0)
+  assert.equal(primaryCalls, 1)
 })

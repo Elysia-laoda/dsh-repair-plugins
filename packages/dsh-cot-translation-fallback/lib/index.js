@@ -29,6 +29,35 @@ export const inject = []
 /** 宿主实例上的包装标记，防止同一实例被重复包装。 */
 const WRAPPED = Symbol.for('dsh.cotTranslationFallback.wrapped')
 
+/** 包装函数上记录「它包的是谁」：热加载留下的旧层能被一次性剥干净。 */
+const INNER = Symbol.for('dsh.cotTranslationFallback.inner')
+
+/**
+ * 剥掉实例上已安装的包装，返回宿主真正的方法。
+ *
+ * cordis 热加载先装新 fiber、再清理旧 fiber，所以旧包装会留在最外层：
+ * 不剥的话每一层都叠一次，配置永远取第一次装进去的那份（diagnose / forceFallback
+ * 这类诊断开关会一直生效），每层还多跑一次主路由。链式结构靠 {@link INNER} 追溯。
+ * @param translator - 宿主 translator 服务。
+ * @returns 原始 translate 与剥掉的层数。
+ */
+function unwrapTranslate(translator) {
+  let fn = translator.translate
+  let layers = 0
+  while (typeof fn === 'function' && fn[INNER] !== undefined && layers < 32) {
+    fn = fn[INNER]
+    layers += 1
+  }
+  if (layers > 0) return { original: fn, layers }
+  // 兜底：0.1.x 装的包装没有 INNER 标记（热加载已经把链叠起来时，靠标记追溯不到头）。
+  // Translator 是 class，translate 在原型上，所以从原型取回的永远是宿主真正的方法，
+  // 这样一次激活就能把旧版本留下的所有层丢干净。
+  const proto = Object.getPrototypeOf(translator)
+  const host = proto !== null && typeof proto.translate === 'function' ? proto.translate : undefined
+  if (host !== undefined && host !== fn) return { original: host, layers: 0, stale: true }
+  return { original: fn, layers }
+}
+
 /** 默认值：与 ~/.dsh/profiles/desktop/cordis.patch.yml 里的显式配置保持一致。 */
 export const DEFAULTS = {
   enabled: true,
@@ -170,22 +199,63 @@ function systemPrompt(spec) {
     + ' Return only the translation. Preserve Markdown formatting.'
 }
 
+/** 该模型真正支持的思考档位，按「越省越好」排序：配置的档位不支持时退到这里。 */
+const EFFORT_PREFERENCE = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']
+
+/**
+ * 在宿主校验之前收口思考档位。
+ *
+ * 宿主 prepareCall 不做夹取：模型没声明的档位直接抛 UNSUPPORTED_REASONING_EFFORT，
+ * 于是「配置 off，而 ali 的 deepseek-v4.1-flash-1017 只声明 low/medium/high」会让
+ * 整条回退链在发请求前就打死。这里按该模型的能力改选一个真正支持的档位。
+ * @param controls - 宿主给出的、已剥离 provider/model 的请求控制项。
+ * @param modelInfo - 该模型的能力（efforts 列表、默认档位）。
+ * @param wanted - 配置里写的档位；空值表示保留适配器默认。
+ * @returns 该模型可接受的请求控制项。
+ */
+export function pickReasoningEffort(controls, modelInfo, wanted) {
+  const efforts = modelInfo?.reasoning?.efforts
+  const ids = Array.isArray(efforts)
+    ? efforts.map((effort) => effort?.id).filter((id) => typeof id === 'string' && id.length > 0)
+    : []
+  const rest = { ...controls }
+  delete rest.reasoningEffort
+  // 模型不声明思考能力：带上任何档位都会被宿主拒绝，去掉即可。
+  if (ids.length === 0) return rest
+  // 配置为 null：保留适配器默认档位（宿主已校验过 defaultEffort）。
+  if (typeof wanted !== 'string' || wanted.length === 0) return rest
+  const pick = [wanted, ...EFFORT_PREFERENCE].find((id) => ids.includes(id))
+  return { ...rest, reasoningEffort: pick ?? ids[0] }
+}
+
 /**
  * 用已配置的 LLM 路由翻译一段文本。
  * @param llm - 宿主的 llm 服务。
  * @param config - 回退目标与预算。
  * @param spec - 已解析的翻译请求（text / sourceLanguage / targetLanguage）。
  * @param signal - 调用方取消。
+ * @param audit - 审计写入器（可选）。
  * @returns 译文；非 stop 结束、工具输出或空结果都按失败处理。
  */
-export async function translateWithLlm({ llm, config, spec, signal }) {
+export async function translateWithLlm({ llm, config, spec, signal, audit }) {
   const bounded = boundedSignal(signal, config.timeoutMs)
   bounded.throwIfAborted()
   const call = { provider: config.provider, model: config.model, maxTokens: config.maxTokens }
   if (typeof config.reasoningEffort === 'string' && config.reasoningEffort.length > 0) {
     call.reasoningEffort = config.reasoningEffort
   }
-  const prepared = await llm.prepareCall(call, bounded)
+  let prepared
+  try {
+    prepared = await llm.prepareCall(call, bounded,
+      (controls, modelInfo) => pickReasoningEffort(controls, modelInfo, config.reasoningEffort))
+  } catch (error) {
+    // 第二道保险：宿主不调用 configure（旧版 / 替身），或本机档位表与配置不同步时，
+    // 去掉档位再发一次 —— 没有档位仍能翻译，档位不合法却会让整条回退链失败。
+    if (codeOf(error) !== 'UNSUPPORTED_REASONING_EFFORT') throw error
+    if (typeof audit === 'function') audit({ event: 'effort-dropped', code: codeOf(error) })
+    prepared = await llm.prepareCall(
+      { provider: config.provider, model: config.model, maxTokens: config.maxTokens }, bounded)
+  }
   bounded.throwIfAborted()
   const messages = [{ role: 'user', content: [{ type: 'text', text: spec.text }] }]
   const options = { ...prepared.config, system: systemPrompt(spec), messages, signal: bounded }
@@ -217,7 +287,7 @@ export async function translateWithLlm({ llm, config, spec, signal }) {
 }
 
 /** 回退翻译：优先复用 translator 的会话内存储，存储不可用时退化为无缓存直译。 */
-async function translateFallback({ translator, llm, config, spec, signal }) {
+async function translateFallback({ translator, llm, config, spec, signal, audit }) {
   const identity = {
     provider: config.provider,
     text: spec.text,
@@ -225,20 +295,45 @@ async function translateFallback({ translator, llm, config, spec, signal }) {
     targetLanguage: spec.targetLanguage,
     recipe: recipeOf(config),
   }
+  /** 回退请求本身的失败；宿主 storage 会把这类错误掩成存储错误，必须单独记住。 */
+  let requestFailure
   const produce = async (log) => {
     const seq = await log.request({
       ...identity,
       metadata: { fallback: true, provider: config.provider, model: config.model },
     })
-    const text = spec.text === '' ? '' : await translateWithLlm({ llm, config, spec, signal })
-    await log.result(seq, text)
+    let text
+    try {
+      text = spec.text === '' ? '' : await translateWithLlm({ llm, config, spec, signal, audit })
+    } catch (error) {
+      // translator.storage 会把「操作里抛出的任何错误」统一掩成 TRANSLATION_STORAGE_ERROR，
+      // 所以必须在这里留下真正的失败：否则模型/额度/网络错误会被当成存储坏了去重试一次。
+      requestFailure = error
+      throw error
+    }
+    try {
+      await log.result(seq, text)
+    } catch (error) {
+      // 已经拿到的译文不因为一次会话写盘失败而丢弃；代价只是下次重新翻译。
+      if (typeof audit === 'function') audit({ event: 'result-not-stored', code: codeOf(error) })
+    }
     return text
   }
   const storage = translator.storage
+  const direct = { request: async () => 0, result: async () => undefined }
   if (spec.sessionId !== undefined && storage !== undefined && typeof storage.run === 'function') {
-    return await storage.run(spec.sessionId, identity, signal, produce)
+    try {
+      return await storage.run(spec.sessionId, identity, signal, produce)
+    } catch (error) {
+      // 回退请求自己失败（模型 / 额度 / 网络）：原样抛回真实错误，绝不重试。
+      if (requestFailure !== undefined) throw requestFailure
+      // 取消 / 中止仍然原样上抛；其余情况才是会话存储坏了 —— 不能连累回退：
+      // 主路由已经失败，这里再把存储错误抛出去等于根本没有回退，于是退化为无缓存直译。
+      if (signal !== undefined && signal !== null && signal.aborted === true) throw error
+      if (typeof audit === 'function') audit({ event: 'fallback-no-cache', code: codeOf(error) })
+    }
   }
-  return await produce({ request: async () => 0, result: async () => undefined })
+  return await produce(direct)
 }
 
 /**
@@ -277,12 +372,10 @@ export function apply(ctx, rawConfig = {}) {
   ctx.inject(['translator', 'llm'], (child) => {
     const translator = child.translator
     const llm = child.llm
-    if (translator[WRAPPED] !== undefined) {
-      audit({ event: 'skip', reason: 'translator already wrapped' })
-      return
-    }
+    // 热加载残留的旧包装先剥掉：换配置要换整条链，不能在旧层的里面再套一层。
+    const { original, layers, stale } = unwrapTranslate(translator)
+    if (layers > 0 || stale === true) audit({ event: 'rewrapped', layers, stale: stale === true })
     const state = { blockedUntil: 0, primaryOk: 0, primaryFailed: 0, fallbacks: 0, lastCode: null }
-    const original = translator.translate
     const wrapped = async function translate(spec, signal) {
       const isPrimary = spec !== null && typeof spec === 'object'
         && typeof spec.text === 'string' && config.primary.includes(spec.provider)
@@ -313,7 +406,7 @@ export function apply(ctx, rawConfig = {}) {
       state.fallbacks += 1
       const started = Date.now()
       try {
-        const text = await translateFallback({ translator, llm, config, spec, signal })
+        const text = await translateFallback({ translator, llm, config, spec, signal, audit })
         audit({ event: 'fallback-ok', ms: Date.now() - started, chars: text.length })
         return text
       } catch (error) {
@@ -324,11 +417,12 @@ export function apply(ctx, rawConfig = {}) {
         throw error
       }
     }
+    Object.defineProperty(wrapped, INNER, { configurable: true, value: original })
     Object.defineProperty(translator, WRAPPED, { configurable: true, value: wrapped })
     translator.translate = wrapped
     child.effect(() => () => {
       // 只有本 fiber 安装的包装还在位时才回滚；旧 fiber 的清理不能拆掉新 fiber 的包装。
-      if (translator.translate === wrapped) delete translator.translate
+      if (translator.translate === wrapped) translator.translate = original
       if (translator[WRAPPED] === wrapped) delete translator[WRAPPED]
     })
     audit({
@@ -340,6 +434,6 @@ export function apply(ctx, rawConfig = {}) {
 }
 
 /** 便于测试与排查。 */
-export const META = { WRAPPED, NO_FALLBACK_CODES }
+export const META = { WRAPPED, INNER, NO_FALLBACK_CODES }
 
 export default { name, inject, apply }

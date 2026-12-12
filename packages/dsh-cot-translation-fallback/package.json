@@ -1,6 +1,6 @@
 {
   "name": "dsh-cot-translation-fallback",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "思考过程翻译的主备回退链：DeepSeek 登录态失败后自动改用已配置的阿里云 OpenAI 兼容端点。",
   "license": "MIT",
   "type": "module",

@@ -36,6 +36,9 @@ translator 自身不含回退。账号 token 过期、未登录或额度用尽�
 | `TEXT_LIMIT` / `RESPONSE_LIMIT` / `SESSION_REQUIRED` / `SESSION_INACTIVE` / `STORAGE_ERROR` | 原样抛出，不回退 |
 | 调用方已取消 | 原样抛出，不回退 |
 | 非 `primary` 里列出的 provider | 原样透传 |
+| 配置的思考档位该模型没声明 | 发请求前按模型能力改选（`off → minimal → low → …`）；宿主仍拒绝就去掉档位重试一次 |
+| 回退请求自身失败（模型 / 额度 / 网络） | 原样抛出真实错误，**不重试**；不会被 `translator.storage` 的掩码变成 `TRANSLATION_STORAGE_ERROR` |
+| 会话记录写不进去（真正的存储故障） | 退化为无缓存直译并记 `fallback-no-cache`，译文照常返回 |
 
 回退请求：
 
@@ -68,7 +71,7 @@ translator 自身不含回退。账号 token 过期、未登录或额度用尽�
 | `enabled` | `true` | 总开关 |
 | `primary` | `['deepseek-account']` | 需要回退的主路由 |
 | `provider` / `model` | `ali` / `deepseek-v4.1-flash-1017` | 回退目标（必须已在 `llm-pi-ai` 里配置） |
-| `reasoningEffort` | `off` | 回退请求的思考档位；`null` 表示不下发 |
+| `reasoningEffort` | `off` | 回退请求的思考档位；`null` 表示不下发。**该模型没声明这个档位时插件自动改选**（`off → minimal → low → medium → …` 里第一个被声明的），因为宿主 `prepareCall` 不做夹取、直接抛 `UNSUPPORTED_REASONING_EFFORT` |
 | `maxTokens` / `timeoutMs` | `8192` / `60000` | 回退请求预算 |
 | `retryPrimaryAfterMs` | `120000` | 主路由失败后的冷却；`0` = 每次都先试主路由 |
 | `fallbackOnTimeout` | `false` | 主路由超时是否也回退 |
@@ -91,6 +94,53 @@ translator 自身不含回退。账号 token 过期、未登录或额度用尽�
 3. 在 `profiles/desktop/cordis.patch.yml` 末尾追加上面的 `insert` 行。
    该文件被宿主热加载；保存后几秒内插件激活，审计日志出现 `{"event":"ready",...}`。
 
+## 验证记录（2026-12-12 夜：修「回退了但没译出来」）
+
+现场症状：思考块仍显示原文，审计日志里每次都是这一对：
+
+```json
+{"event":"fallback-no-cache","code":"TRANSLATION_STORAGE_ERROR"}
+{"event":"fallback-failed","code":"UNSUPPORTED_REASONING_EFFORT","message":"provider \"ali\" model \"deepseek-v4.1-flash-1017\" does not support reasoning effort \"off\""}
+```
+
+两个现象同一个根因：`ali` 的 `deepseek-v4.1-flash-1017` 只声明 `low/medium/high`，
+宿主 `prepareCall` 对未声明的档位**不做夹取、直接拒绝**，请求根本没发出去；
+`translator.storage` 又把操作里的真实错误统一掩成 `TRANSLATION_STORAGE_ERROR`，
+于是看起来像"存储坏了"，实际是档位配置和模型能力不一致。
+
+修法（`lib/index.js`）：
+
+1. `pickReasoningEffort`：借 `prepareCall` 的 `configure(controls, modelInfo)` 回调，
+   在宿主校验前把档位换成该模型真正声明的那一档；
+2. 宿主仍拒绝 `UNSUPPORTED_REASONING_EFFORT` 时，去掉档位重试一次（审计 `effort-dropped`）；
+3. `translateFallback` 记住回退请求自身的失败并原样上抛，不再误当成"存储坏了"重试；
+4. 结果写盘失败只记 `result-not-stored`，不丢弃已经拿到的译文；
+5. 热加载不再叠包装：`apply` 先把实例上的旧层剥干净（`INNER` 标记追溯，旧版本没有标记时
+   从 `Translator.prototype` 取回宿主方法），再用新配置装一层 —— 否则旧层压在最上面，
+   `forceFallback` / `diagnose` 这类开关会一直生效，每层还多跑一次主路由。
+
+实机验证（web profile，`patchReload: live`，未重启）：
+
+```json
+{"event":"ready","provider":"ali","model":"deepseek-v4.1-flash-1017","forceFallback":true}
+{"event":"fallback-ok","ms":1285,"chars":18}
+{"event":"diagnose","ok":true,"ms":1287,"chars":18,"preview":"智能体正在检查 cot 翻译回退链。"}
+```
+
+同轮 UI 的三段真实思考（164 / 253 / 226 字符）也各自 `fallback-ok`（90 / 143 / 111 字符），
+且不再出现任何 `TRANSLATION_STORAGE_ERROR`。
+
+带 `sessionId` 复核（真走主路由，不强制）：
+
+```json
+{"event":"rewrapped","layers":1,"stale":false}
+{"event":"fallback","from":"deepseek-account","reason":"primary-failed","code":"TRANSLATION_UNAVAILABLE","chars":47}
+{"event":"fallback-ok","ms":1771,"chars":11}
+{"event":"diagnose","ok":true,"ms":1796,"chars":11,"preview":"检查热重载后的回退链。"}
+```
+
+单测 `node --test tests/fallback.test.mjs`：22 项全过。
+
 ## 验证记录（2026-12-06）
 
 - 单测：`node --test tests/fallback.test.mjs`，15 项全部通过（主路由成功 / 登录态失败回退 /
@@ -107,8 +157,8 @@ translator 自身不含回退。账号 token 过期、未登录或额度用尽�
 
 ## 已知边界
 
-- 回退请求经 `llm-pi-ai` 的 `ali` 路由发出；该端点对 `deepseek-v4.1-flash-1017` 默认开启思考，
-  适配器在 `off` 档不下发关闭参数，因此回退请求可能带有少量思考 token（不计入译文）。
+- 回退请求经 `llm-pi-ai` 的 `ali` 路由发出；该模型只声明 `low/medium/high`，配的 `off`
+  会被改选成 `low`，因此回退请求可能带有少量思考 token（不计入译文）。
 - 思考翻译设置页的隐私提示仍写「发送给所选翻译服务」；回退时实际接收方是阿里云端点。
 - 安装/卸载属于 profile 级改动：删除 patch 行即立即停用（热加载），链接与依赖记录可保留。
 - 依赖 `translator.storage`（会话内缓存）这一私有属性；宿主若改其实现，回退会退化为
