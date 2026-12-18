@@ -1,6 +1,6 @@
 # DSH 新机插件安装清单
 
-基线：**DSH desktop `0.2.2-rc.5`**（`dsh-tools` / `dsh-settings` / `dsh-llm` / `dsh-subprocess-local` 同版本）。
+基线：**DSH desktop `0.3.0-rc.4`**（2026-12-18 实机；下表版本列多数仍是 `0.2.2-rc.5` 时期的 as-built 值，装前以 npm 最新兼容版为准）。
 档案：`%USERPROFILE%\.dsh\profiles\desktop`。
 版本列是本机 as-built 实测值，可直接当新机锚点。安装完成后请按 [维修清单](./dsh-plugin-recheck-list.md) 做一次升级复检。
 

@@ -20,7 +20,7 @@
 
 | 插件 | 坏过 | 最近 | 失效表现 | 修复位置 | 持久化 |
 |---|---|---|---|---|---|
-| **`dsh-session-explorer`** | 2 次 | 2026-11-19 | 静默失效：`sessionPersistence.inspect` 改成句柄式；客户端 `sessions.open` 改成 `uiWorkspace.openSession`。界面只表现为「搜不到 / 点了没反应」 | `D:\dshproject\.tmp\patch-explorer.mjs`、`patch-explorer2.mjs`、`patch-explorer3.mjs`；回填 `explorer-backfill.mjs`；核验 `explorer-verify.mjs` | ⚠️ 补丁打在 `node_modules` 内，**任何 plugin add/update 都被覆盖**（它坏第二次就是这个原因） |
+| **`dsh-session-explorer`** | 3 次 | 2026-12-18 | 静默失效：`sessionPersistence.inspect` 改成句柄式；客户端 `sessions.open` 改成 `uiWorkspace.openSession`；0.3.0-rc.4 又两处：`node_modules` 补丁被还原，且 `persistence.list()` 改为返回 `{header,revision}` 快照（原代码读 `header.id` 得空表）。界面只表现为「搜不到 / 点了没反应」 | `D:\dshproject\.tmp\patch-explorer.mjs`（已含 `list-snapshots` 兼容补丁）、`patch-explorer2.mjs`、`patch-explorer3.mjs`；回填 `explorer-backfill.mjs`；核验 `explorer-verify.mjs` + 面板应显示「已索引 N/N 会话」 | ⚠️ 补丁打在 `node_modules` 内，**每次 DSH 升级或 plugin add/update 都被覆盖**；重跑后还要 `plugin_manager set_plugin false→true` 重载宿主 |
 | **`dsh-command-guard`** | 1 次 | 2026-10-23 | pnpm 按 lockfile 回收 `node_modules`，包被删而 `bundles` 注册还在 → 加载器静默跳过 | `D:\ZCodeprojecttt\command-guard\adapters\dsh\scripts\install.mjs`（Junction + bundles + `link:` + 落 lockfile） | ✅ 已固化 |
 | **`dsh-whisper-whale`** | 1 次 | 2026-10-23 | 同一刀：右下角小鲸鱼消失 | `D:\dshproject\whale-whisper\dsh\scripts\install.mjs` | ✅ 已固化 |
 | **`@linxin666/dsh-doctor`** | 反复 | 2026-10-19 | 注入 pre-0.1.7 的客户端服务 `settingsScope` → 永久 pending → 客户端**整页起不来** | 只能靠 `cordis.patch.yml` 的 `- id: doctor` + `disabled: true` | ❌ 靠 patch 行，会被重写丢掉，装/卸后必须回查 |
@@ -49,15 +49,17 @@
 |---|---|---|
 | `dsh-mnemon` | 0.1.7 移除 `settings.register` 后宿主 `TypeError`、4 个 sub-entry 卡 pending | 上游 0.5.15 修好，现 0.5.48 |
 | `@tt-a1i/archify-dsh` | pnpm 撞文件锁 `EPERM: rename ..._tmp_ -> archify-dsh`，留下**空壳目录**（有目录、无 `package.json`） | 现 1.1.0 正常；靠「空壳判定」发现。**每次 `plugin_manager` 改动都可能复现**，装完要确认它有 `package.json` |
-| **`dsh-dialogue-search`** | 点检索结果跳不回原会话，且**无任何报错**：旧的 `sessions.open(id)` 在当前 DSH 上不存在，`switchSession` 返回 `unsupported` 后被静默吞掉 | 0.3.1 改用 `uiWorkspace.openSession(id)` 修好并在真机验证；**该 API 是 DSH 内部接口，升级后必查跳转** |
-| **`dsh-hide-context-rows`** | 依赖 3 个内部细节：`__ModuleLoader__.load`、`[data-disclosure-header]`、`[data-context-source]`；任一改名即**静默失效**（行重新出现，而宿主面包屑 `~/.dsh/logs/hide-context-rows.log` 照旧写 `applied`，从日志看不出坏） | 已进仓库 [dsh-repair-plugins](https://github.com/Elysia-laoda/dsh-repair-plugins)（`packages/dsh-hide-context-rows`）；2026-11-27 核对 0.2.2-rc.5 的 ui-chat bundle，5 个判据全在 |
+| **`dsh-dialogue-search`** | 两次失效，形态不同：① 0.3.1 前：旧的 `sessions.open(id)` 不存在，`unsupported` 被静默吞掉；② 0.3.0-rc.4：SessionId 改为 `session-<uuid>`，索引里旧会话是裸 uuid，`sessions.list.byId` 查不到 → 红条「无法打开：该会话不在当前列表中」。另外升级后索引不会自动刷新，需点面板刷新触发 rebuild | 0.3.2：`resolveEngineSessionId` 兼容两种 id 形态（含子代理地址走 `openSession(SubagentAddress)`），49 测通过；**升级后务必点一次刷新**（2026-12-18 实测：索引从 23,428 条升到 24,152 条、重复会话消失、刷新后可正常跳转） |
+| **`dsh-hide-context-rows`** | 依赖 3 个内部细节：`__ModuleLoader__.load`、`[data-disclosure-header]`、`[data-context-source]`；任一改名即**静默失效**（行重新出现，而宿主面包屑 `~/.dsh/logs/hide-context-rows.log` 照旧写 `applied`，从日志看不出坏） | 已进仓库 [dsh-repair-plugins](https://github.com/Elysia-laoda/dsh-repair-plugins)（`packages/dsh-hide-context-rows`）；2026-12-18 在 0.3.0-rc.4 复核：`check-client-selectors` 判据全在；对话流里注入（日志有 `time-context`/`runtime-context`）不可见，判定生效 |
 | **思考过程翻译（内置特性）** | 官方实验包 `@deepseek-ai/dsh-experimental-cot-translation-bundle`，靠 profile patch 的 `cot-translation` 条目启用（本机 `provider: deepseek-account`、`targetLanguage: zh-CN`）。与 hide-context-rows 同属**对话渲染层**：条目被重写/变体改名/provider 凭证失效时，译文消失或退回原文，**不报错** | 升级后按第 6 节第 8 步验：patch 条目在不在 + 思考块展开是否仍有中文译文 |
 
 ---
 
-## 3. 当前状态（2026-12-06 实测）
+## 3. 当前状态（2026-12-18 实测，DSH 0.3.0-rc.4）
 
-A 档 4 个、B 档 4 个全部 `active`，**没有 `failed` / `pending` 条目**。`node_modules` 约 127 MB，loader 条目 245。
+A 档 4 个、B 档 4 个全部 `active`，**没有 `failed` / `pending` 条目**。
+
+0.3.0-rc.4 升级后实查：`command-guard` 拦截正常、`ask-guard` 放行并记审计、`whisper-whale` 点击事件可达、`creativity-nudge` 触发并写日志、`cot-translation-fallback` 写 `ready`（但升级后尚无新的 translator 请求，译文本体未实测）、`hide-context-rows` 隐藏生效、`session-explorer` 补丁还原后已重打并重建索引（728/728，搜索与打开定位均正常）、`dialogue-search` 修复见 B 档。`node_modules` 约 127 MB。
 
 本清单只记录**当前装着**的插件。已卸载的不再列举——它们不会再坏第二次，写进来只会让复检时多查一遍。
 
@@ -109,9 +111,10 @@ $d = "$env:USERPROFILE\.dsh\profiles\desktop"
 # 2) doctor 保命行还在吗
 Select-String -Path "$d\cordis.patch.yml" -Pattern 'id: doctor' -Context 0,1
 
-# 3) session-explorer 补丁是否被覆盖（两个都应 True）
+# 3) session-explorer 补丁是否被覆盖（三个都应 True）
 Select-String -Path "$d\node_modules\dsh-session-explorer\lib\index.js" -Pattern 'canReadSession' -Quiet
 Select-String -Path "$d\node_modules\dsh-session-explorer\lib\client.js" -Pattern 'uiWorkspace' -Quiet
+Select-String -Path "$d\node_modules\dsh-session-explorer\lib\index.js" -Pattern 'header\?\.header\?\.id' -Quiet
 
 # 4) 空壳判定（EPERM 残骸）
 'node_modules\@tt-a1i\archify-dsh','node_modules\dshmarket' |
